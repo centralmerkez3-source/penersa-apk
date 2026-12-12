@@ -40,6 +40,29 @@
       .cleat-svg { width: 52px !important; height: 42px !important; }
       .opt-bar-card { page-break-inside: avoid; break-inside: avoid; }
     }
+    @media (max-width: 1023px) {
+      body { padding-bottom: 76px; }
+      body[data-mobile-view="form"] #leftCustomerSidebar,
+      body[data-mobile-view="form"] #cadRightPanel { display: none !important; }
+      body[data-mobile-view="customers"] #cadFormPanel,
+      body[data-mobile-view="customers"] #cadRightPanel { display: none !important; }
+      body[data-mobile-view="drawing"] #leftCustomerSidebar,
+      body[data-mobile-view="drawing"] #cadFormPanel { display: none !important; }
+      body[data-mobile-view="customers"] #leftCustNamesList { max-height: 62vh !important; }
+      #bottomTabsSection {
+        inset: 0 !important;
+        border-radius: 0 !important;
+        border-width: 0 !important;
+        padding: 12px 12px 84px 12px !important;
+      }
+      #cadFormPanel input, #cadFormPanel select, #cadFormPanel button, #leftCustSearchInput {
+        min-height: 38px;
+      }
+      #quickReportTabsBar {
+        overflow-x: auto;
+        flex-wrap: nowrap !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen">
@@ -798,7 +821,7 @@
       </div>
 
       <!-- Right: Live 2D Scaled Schematic + Compartment Selector -->
-      <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col space-y-3">
+      <div id="cadRightPanel" class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-semibold text-slate-800">Canlı Doğrama Çizimi (Ölçekli)</h2>
@@ -1389,7 +1412,7 @@
         </div>
 
         <!-- 2. Alüminyum 45° Köşe Takozları Sipariş Listesi -->
-        <div class="border border-amber-200 rounded-xl overflow-hidden bg-white">
+        <div id="optTakozSection" class="border border-amber-200 rounded-xl overflow-hidden bg-white">
           <div class="bg-amber-800 text-white px-3 py-2 text-xs font-bold flex items-center justify-between">
             <span>2. ALÜMİNYUM 45° KÖŞE TAKOZLARI SİPARİŞ LİSTESİ (KATALOG EŞLEŞTİRMELİ)</span>
             <span id="optTakozMeta" class="text-amber-200 font-normal">0 adet</span>
@@ -2697,6 +2720,9 @@
     }
     function getSeriesEpdmInfo(systemKey) {
       const k = String(systemKey || '');
+      if (k.startsWith('kompen_')) {
+        return { carpma: 'Kompen TPE / EPDM Kasa-Kanat Contası', orta: 'Kompen TPE Orta Conta', camFitil: 'Kompen Cam Fitili' };
+      }
       if (k.startsWith('rst116')) {
         return { carpma: '041 C 102 (Sürme Kıl Fitil / Conta)', orta: '041 C 104 (Kenet Contası)', camFitil: '041 C 108 (Cam Fitili)' };
       }
@@ -2711,7 +2737,7 @@
     function is9AksPvcKanat(code, systemKey) {
       const c = String(code || '').toUpperCase();
       const s = String(systemKey || '');
-      if (s.includes('pvc')) return true;
+      if (s.startsWith('kompen_') || s.includes('pvc')) return true;
       return ['N55 V 07', 'N55 V 08', 'N55 V 09', 'N55 V 10', 'N55 V 11', 'N55 V 12', 'ANT55V07', 'ANT55V08', 'AT55V13'].some(x => c.includes(x));
     }
 
@@ -3679,19 +3705,30 @@
       const surmeLines = [];
       const warnings = [];
 
-      const kasaCode = ray === 'tek' ? 'AT116F16' : 'AT116F05';
-      const kasaW = RST116_WEIGHTS[kasaCode] || 2.525;
-      const kanatCode = 'AT116V01';
-      const kanatW = RST116_WEIGHTS[kanatCode] || 2.220;
-      const citaCode = '25 G 10';
-      const citaW = RST116_WEIGHTS[citaCode] || 0.224;
-      const kenetW = RST116_WEIGHTS[kenetCode] || 0.755;
-      const ortaBirCode = (ray === 'cift' && kenetCode === 'T116 A 01') ? 'T116 A 04' : 'AT116A04';
-      const ortaBirW = RST116_WEIGHTS[ortaBirCode] || 0.867;
-      const ortaKayitCode = 'AT116F03';
-      const ortaKayitW = RST116_WEIGHTS[ortaKayitCode] || 1.935;
-      const adaptCode = 'T116 A 06';
-      const adaptW = RST116_WEIGHTS[adaptCode] || 0.512;
+      const sysKey = String(st.profilSerisi || '');
+      const isKompenSurme = sysKey.startsWith('kompen_');
+      const surmePreset = isKompenSurme ? getProfileSystemPreset(sysKey) : null;
+      const kasaCode = isKompenSurme
+        ? ((st.rw55Kasa && st.rw55Kasa !== 'CUSTOM' && RW55_CATALOG.kasa[st.rw55Kasa]?.sys?.startsWith('kompen_')) ? st.rw55Kasa : (surmePreset.kasaCode || 'Kom 801'))
+        : (ray === 'tek' ? 'AT116F16' : 'AT116F05');
+      const kasaW = isKompenSurme ? getProfileKgm('kasa', kasaCode, 1.50) : (RST116_WEIGHTS[kasaCode] || 2.525);
+      const kanatCode = isKompenSurme
+        ? ((st.rw55Kanat && st.rw55Kanat !== 'CUSTOM' && RW55_CATALOG.kanat[st.rw55Kanat]?.sys?.startsWith('kompen_')) ? st.rw55Kanat : (surmePreset.kanatCode || 'Kom 804'))
+        : 'AT116V01';
+      const kanatW = isKompenSurme ? getProfileKgm('kanat', kanatCode, 1.40) : (RST116_WEIGHTS[kanatCode] || 2.220);
+      const kompenCita = isKompenSurme ? getSeriesCitaProfile(sysKey) : null;
+      const citaCode = isKompenSurme ? kompenCita.code : '25 G 10';
+      const citaW = isKompenSurme ? (kompenCita.kgm || 0.40) : (RST116_WEIGHTS[citaCode] || 0.224);
+      const kenetCodeEff = isKompenSurme ? 'Kompen Kenet' : kenetCode;
+      const kenetW = isKompenSurme ? 0.65 : (RST116_WEIGHTS[kenetCode] || 0.755);
+      const ortaBirCode = isKompenSurme ? 'Kompen Orta Birleşim' : ((ray === 'cift' && kenetCode === 'T116 A 01') ? 'T116 A 04' : 'AT116A04');
+      const ortaBirW = isKompenSurme ? 0.75 : (RST116_WEIGHTS[ortaBirCode] || 0.867);
+      const ortaKayitCode = isKompenSurme
+        ? ((st.rw55Ortakayit && st.rw55Ortakayit !== 'CUSTOM' && RW55_CATALOG.ortakayit[st.rw55Ortakayit]?.sys?.startsWith('kompen_')) ? st.rw55Ortakayit : (surmePreset.ortakayitCode || 'Kom 803'))
+        : 'AT116F03';
+      const ortaKayitW = isKompenSurme ? getProfileKgm('ortakayit', ortaKayitCode, 1.55) : (RST116_WEIGHTS[ortaKayitCode] || 1.935);
+      const adaptCode = isKompenSurme ? 'Kompen Sabit Adaptör' : 'T116 A 06';
+      const adaptW = isKompenSurme ? 0.45 : (RST116_WEIGHTS[adaptCode] || 0.512);
 
       // Kasa (2x Aw, 2x Ah)
       const awCut = r1(Aw), ahCut = r1(Ah);
@@ -3720,7 +3757,7 @@
           totalKg += (kanatMm / 1000) * kanatW;
 
           // Kenet: 2x Bh
-          for (let i = 0; i < 2; i++) cutPieces.push({ cat: `Kenet (${kenetCode})`, len: Bh, angle: '90° / 90°' });
+          for (let i = 0; i < 2; i++) cutPieces.push({ cat: `Kenet (${kenetCodeEff})`, len: Bh, angle: '90° / 90°' });
           etekMm = 2 * Bh;
           etekText = `Kenet: 2×${Bh}`;
           surmeLines.push({ code: kenetCode, name: 'Kenet Adaptörü', spec: `2×${Bh} mm (90°)`, kg: (etekMm / 1000) * kenetW });
@@ -3755,7 +3792,7 @@
           totalKg += (kanatMm / 1000) * kanatW;
 
           // Kenet: 4x Bh
-          for (let i = 0; i < 4; i++) cutPieces.push({ cat: `Kenet (${kenetCode})`, len: Bh, angle: '90° / 90°' });
+          for (let i = 0; i < 4; i++) cutPieces.push({ cat: `Kenet (${kenetCodeEff})`, len: Bh, angle: '90° / 90°' });
           etekMm = 4 * Bh;
           etekText = `Kenet: 4×${Bh}`;
           surmeLines.push({ code: kenetCode, name: 'Kenet Adaptörü', spec: `4×${Bh} mm (90°)`, kg: (etekMm / 1000) * kenetW });
@@ -3812,8 +3849,8 @@
           totalKg += (Ch / 1000) * ortaKayitW;
 
           // Kenet: 1x T1, 1x T2
-          cutPieces.push({ cat: `Kenet (${kenetCode})`, len: T1, angle: '90° / 90°' });
-          cutPieces.push({ cat: `Kenet (${kenetCode})`, len: T2, angle: '90° / 90°' });
+          cutPieces.push({ cat: `Kenet (${kenetCodeEff})`, len: T1, angle: '90° / 90°' });
+          cutPieces.push({ cat: `Kenet (${kenetCodeEff})`, len: T2, angle: '90° / 90°' });
           const kenetTot = T1 + T2;
           surmeLines.push({ code: kenetCode, name: 'Kenet Adaptörü', spec: `1×${T1} + 1×${T2} mm (90°)`, kg: (kenetTot / 1000) * kenetW });
           totalKg += (kenetTot / 1000) * kenetW;
@@ -3872,8 +3909,8 @@
           totalKg += ((2 * Ch) / 1000) * ortaKayitW + (M / 1000) * ortaBirW;
 
           // Kenet: 2x T1, 2x T2
-          for (let i = 0; i < 2; i++) cutPieces.push({ cat: `Kenet (${kenetCode})`, len: T1, angle: '90° / 90°' });
-          for (let i = 0; i < 2; i++) cutPieces.push({ cat: `Kenet (${kenetCode})`, len: T2, angle: '90° / 90°' });
+          for (let i = 0; i < 2; i++) cutPieces.push({ cat: `Kenet (${kenetCodeEff})`, len: T1, angle: '90° / 90°' });
+          for (let i = 0; i < 2; i++) cutPieces.push({ cat: `Kenet (${kenetCodeEff})`, len: T2, angle: '90° / 90°' });
           const kenetTot = 2 * (T1 + T2);
           surmeLines.push({ code: kenetCode, name: 'Kenet Adaptörü', spec: `2×${T1} + 2×${T2} mm (90°)`, kg: (kenetTot / 1000) * kenetW });
           totalKg += (kenetTot / 1000) * kenetW;
@@ -6672,6 +6709,7 @@
             ${item.imalatNotu ? `<div class="text-indigo-800 font-medium"><strong>Not:</strong> ${item.imalatNotu}</div>` : ''}
           </div>
           ${(() => {
+            if (String((item.state && item.state.profilSerisi) || '').startsWith('kompen_')) return '';
             const pDetRaw = (calcRes && calcRes.profileDetails && calcRes.profileDetails.length) ? calcRes.profileDetails : (item.profileDetails || []);
             const hasCustom = pDetRaw.some(d => !d.code || d.code === 'CUSTOM' || d.code === '—');
             const pDet = (hasCustom && item.state) ? (calculateForState(item.state).profileDetails || pDetRaw) : pDetRaw;
@@ -6920,6 +6958,7 @@
       const takozGroups = new Map();
 
       const resolvePieceMeta = (pc, st, sysKey) => {
+        const isKompen = String(sysKey || '').startsWith('kompen_');
         let cat = pc.cat || 'Profil';
         let code = (pc.code && pc.code !== 'CUSTOM') ? String(pc.code).trim() : '';
         const parenMatch = cat.match(/^(.*?)\s*\(([^)]+)\)$/);
@@ -6937,11 +6976,23 @@
           }
         }
         const preset = getProfileSystemPreset(sysKey);
-        const pickCode = (rawStateVal, presetVal, fallbackCode) => {
-          if (code && code !== 'CUSTOM') return code;
-          const sv = String(rawStateVal || '').trim();
-          if (sv && sv !== 'CUSTOM') return sv;
+        const pickCode = (rawStateVal, presetVal, fallbackCode, cKey) => {
           const pv = String(presetVal || '').trim();
+          if (code && code !== 'CUSTOM') {
+            if (!isKompen) return code;
+            const entry = cKey && RW55_CATALOG[cKey] && RW55_CATALOG[cKey][code];
+            if (!entry || String(entry.sys || '').startsWith('kompen_') || (Array.isArray(entry.systems) && entry.systems.some(s => String(s).startsWith('kompen_')))) {
+              return code;
+            }
+          }
+          const sv = String(rawStateVal || '').trim();
+          if (sv && sv !== 'CUSTOM') {
+            if (!isKompen) return sv;
+            const entry = cKey && RW55_CATALOG[cKey] && RW55_CATALOG[cKey][sv];
+            if (entry && (String(entry.sys || '').startsWith('kompen_') || (Array.isArray(entry.systems) && entry.systems.some(s => String(s).startsWith('kompen_'))))) {
+              return sv;
+            }
+          }
           if (pv && pv !== 'CUSTOM') return pv;
           return fallbackCode;
         };
@@ -6952,43 +7003,53 @@
         if (cat.startsWith('Cam Çıtası')) {
           optRole = 'Cam Çıtası';
           const citaInfo = getSeriesCitaProfile(sysKey);
-          if (!code) code = citaInfo.code;
+          if (!code || isKompen) code = citaInfo.code;
           desc = citaInfo.desc;
           if (!kgm) kgm = citaInfo.kgm;
         } else if (cat === 'Kasa' || cat === 'Sürme Kasa') {
           catKey = 'kasa';
           const surmeDef = (st && st.surmeRay === 'tek') ? 'AT116F16' : 'AT116F05';
-          code = pickCode(st && st.rw55Kasa, preset.kasaCode, String(sysKey).startsWith('rst116') ? surmeDef : 'ANT55F03');
+          code = pickCode(st && st.rw55Kasa, preset.kasaCode, isKompen ? (preset.kasaCode || 'Kompen Kasa') : (String(sysKey).startsWith('rst116') ? surmeDef : 'ANT55F03'), 'kasa');
         } else if (cat === 'Kanat' || cat === 'Sürme Kanat') {
           catKey = 'kanat';
-          code = pickCode(st && st.rw55Kanat, preset.kanatCode, String(sysKey).startsWith('rst116') ? 'AT116V01' : 'ANT55V02');
+          code = pickCode(st && st.rw55Kanat, preset.kanatCode, isKompen ? (preset.kanatCode || 'Kompen Kanat') : (String(sysKey).startsWith('rst116') ? 'AT116V01' : 'ANT55V02'), 'kanat');
         } else if (cat === 'Kapı') {
           catKey = 'kapi';
-          code = pickCode(st && st.rw55Kapi, preset.kapiCode, 'ANT55V04');
+          code = pickCode(st && st.rw55Kapi, preset.kapiCode, isKompen ? (preset.kapiCode || 'Kompen Kapı') : 'ANT55V04', 'kapi');
         } else if (cat === 'Ortakayıt') {
           catKey = 'ortakayit';
-          code = pickCode(st && st.rw55Ortakayit, preset.ortakayitCode, String(sysKey).startsWith('rst116') ? 'AT116F03' : 'ANT55M04');
+          code = pickCode(st && st.rw55Ortakayit, preset.ortakayitCode, isKompen ? (preset.ortakayitCode || 'Kompen Ortakayıt') : (String(sysKey).startsWith('rst116') ? 'AT116F03' : 'ANT55M04'), 'ortakayit');
         } else if (cat === 'Etek Profili') {
           catKey = 'etek';
-          code = pickCode(st && st.rw55Etek, preset.etekCode, 'ANT55K01');
+          if (isKompen) {
+            code = pickCode(st && st.rw55Etek, preset.etekCode, preset.kapiCode || 'Kompen Etek', 'etek');
+            desc = `${preset.label || 'KOMPEN'} Alt Etek / Baza Profili`;
+          } else {
+            code = pickCode(st && st.rw55Etek, preset.etekCode, 'ANT55K01', 'etek');
+          }
         } else if (cat === 'Bini Profili') {
           catKey = 'bini';
-          if (!code) {
-            const biniInfo = getBiniProfileForSeries(sysKey);
+          const biniInfo = getBiniProfileForSeries(sysKey);
+          if (!code || isKompen) {
             code = biniInfo.code;
             desc = biniInfo.desc || '';
             if (!kgm) kgm = biniInfo.kgm || 0;
           }
+        } else if (isKompen && (cat === 'Kenet' || cat === 'Orta Birleşim' || cat === 'Sabit Cam Adaptörü')) {
+          desc = `${preset.label || 'KOMPEN'} ${cat} Profili`;
         }
         if (catKey && RW55_CATALOG[catKey] && RW55_CATALOG[catKey][code]) {
           desc = RW55_CATALOG[catKey][code].desc || desc;
           if (!kgm) kgm = RW55_CATALOG[catKey][code].kgm || 0;
-        } else {
+        } else if (!isKompen) {
           const rst = RST116_CATALOG.find(x => x.code === code);
           if (rst) {
             desc = rst.desc || desc;
             if (!kgm) kgm = rst.kgm || 0;
           }
+        }
+        if (!desc && isKompen) {
+          desc = `${preset.label || 'KOMPEN'} ${optRole} Profili`;
         }
         if (!kgm) {
           if (optRole === 'Cam Çıtası') kgm = 0.45;
@@ -7220,8 +7281,15 @@
         qty: Math.ceil(t.ends45 / 2)
       })).filter(t => t.qty > 0).sort((a, b) => a.sysLabel.localeCompare(b.sysLabel) || a.cleatCode.localeCompare(b.cleatCode));
 
+      const hasAnyAluminum = viewList.some(it => !String((it.state && it.state.profilSerisi) || '').startsWith('kompen_'));
+      const optTakozSecEl = document.getElementById('optTakozSection');
+      if (optTakozSecEl) optTakozSecEl.classList.toggle('hidden', !hasAnyAluminum);
       const sumTakoz = takozRows.reduce((s, t) => s + t.qty, 0);
-      if (els.siparisSummaryBadge) els.siparisSummaryBadge.textContent = `${packedGroups.length} profil kalemi (${sumBars} boy) · ${sumTakoz} adet köşe takozu`;
+      if (els.siparisSummaryBadge) {
+        els.siparisSummaryBadge.textContent = hasAnyAluminum
+          ? `${packedGroups.length} profil kalemi (${sumBars} boy) · ${sumTakoz} adet köşe takozu`
+          : `${packedGroups.length} profil kalemi (${sumBars} boy · Kompen PVC)`;
+      }
       els.optTakozMeta.textContent = `${sumTakoz} adet`;
       if (takozRows.length === 0) {
         els.optTakozBody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-400">Alüminyum 45° köşe kesimi bulunamadı (PVC kaynaklı sistemler hariçtir).</td></tr>';
@@ -7357,6 +7425,7 @@
               <div data-left-select-cust="${escName}" class="group flex items-center justify-between gap-1.5 px-2.5 py-2 cursor-pointer text-xs transition ${isSel ? 'bg-blue-600 text-white font-bold' : 'hover:bg-blue-50 text-slate-800 font-medium'}">
                 <span class="truncate flex-1">${c.name}</span>
                 <span class="px-1.5 py-0.5 rounded-full text-[10px] shrink-0 ${isSel ? 'bg-blue-500 text-white' : 'bg-slate-200/80 text-slate-600'}">${c.pozCount}</span>
+                <button type="button" data-left-ctx-btn="${escName}" class="px-1.5 py-0.5 rounded text-xs font-bold shrink-0 transition ${isSel ? 'hover:bg-blue-500 text-white' : 'text-slate-500 hover:bg-slate-200 hover:text-slate-900'}" title="Müşteri Raporları / Menü">⋮</button>
                 <button type="button" data-left-delete-cust="${escName}" class="px-1 py-0.5 rounded text-[10px] shrink-0 transition ${isSel ? 'hover:bg-rose-500 text-white' : 'text-slate-400 hover:bg-rose-100 hover:text-rose-700'}" title="Müşteriyi Sil">🗑️</button>
               </div>
             `;
@@ -7446,6 +7515,7 @@
         <div class="bg-white rounded border border-slate-200 px-2.5 py-1.5 sm:col-span-2"><strong>Detay / Açılım:</strong> ${item.detailSummary || '—'}</div>
         <div class="bg-white rounded border border-slate-200 px-2.5 py-1.5 sm:col-span-2"><strong>Kesim Açıları:</strong> ${item.kesimAcilari || '—'}</div>
         ${(() => {
+          if (String((item.state && item.state.profilSerisi) || '').startsWith('kompen_')) return '';
           const pDet = (item.profileDetails && item.profileDetails.length) ? item.profileDetails : (res && res.profileDetails ? res.profileDetails : []);
           if (!pDet.length) return '';
           return `<div class="bg-indigo-50/70 rounded border border-indigo-200 px-2.5 py-1.5 sm:col-span-2"><div class="font-bold text-indigo-900 mb-1">Nokta Detayları (Katalog Profilleri):</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1">${pDet.map(d => `<div class="bg-white rounded border border-indigo-100 px-2 py-1 text-[11px]"><strong class="text-indigo-800">${d.role}:</strong> <span class="font-bold">${d.code}</span>${d.mm ? ` · ${d.mm} mm` : ''}${d.outer ? ` (Dış ${d.outer} mm)` : ''}${d.kgm ? ` · ${d.kgm} kg/m` : ''}${d.desc ? `<div class="text-[10px] text-slate-500">${d.desc}</div>` : ''}</div>`).join('')}</div></div>`;
@@ -8358,6 +8428,14 @@
     }
     if (els.leftCustNamesList) {
       els.leftCustNamesList.addEventListener('click', (e) => {
+        const ctxBtn = e.target.closest('[data-left-ctx-btn]');
+        if (ctxBtn) {
+          e.stopPropagation();
+          const row = ctxBtn.closest('[data-left-select-cust]');
+          const r = ctxBtn.getBoundingClientRect();
+          if (typeof openLeftCtxAt === 'function') openLeftCtxAt(row, r.left - 160, r.bottom + 4);
+          return;
+        }
         const delBtn = e.target.closest('[data-left-delete-cust]');
         if (delBtn) {
           e.stopPropagation();
@@ -8806,17 +8884,18 @@
         const res = calculateForState(st);
         if (!res || !res.valid) return;
         const sysKey = st.profilSerisi || 'rw55_std';
+        const isKompen = sysKey.startsWith('kompen_');
         const epdm = getSeriesEpdmInfo(sysKey);
         const m = res.metrics || {};
-        totalBoyaM2 += (m.boyaM2 || 0) * adet;
+        if (!isKompen) totalBoyaM2 += (m.boyaM2 || 0) * adet;
         addConta(epdm.camFitil, 'İç / Dış Cam Fitili', (m.camFitilMt || 0) * adet);
         addConta(epdm.carpma, 'Kasa / Kanat Çarpma Contası', (m.carpmaContaMt || 0) * adet);
         if (!st.isSurme && (m.ortaContaMt || 0) > 0) addConta(epdm.orta, 'Merkez / Orta Conta', (m.ortaContaMt || 0) * adet);
-        if ((m.tTakozAdet || 0) > 0) addHw('T-Takoz', '90° Ortakayıt Bağlantı Takozu + Pim', 'Katalog 90° T-Birleşim', m.tTakozAdet * adet);
+        if (!isKompen && (m.tTakozAdet || 0) > 0) addHw('T-Takoz', '90° Ortakayıt Bağlantı Takozu + Pim', 'Katalog 90° T-Birleşim', m.tTakozAdet * adet);
         if (st.isSurme) {
           const kanatSay = Number(st.surmeKanat) || 2;
-          addHw('Sürme', 'Sürme Tekerlek Arabası (Çift Rulman)', 'RST116 Kanat Taşıyıcı', kanatSay * 2 * adet);
-          addHw('Sürme', 'Sürme Kilit & Gömme Kol Seti', 'RST116 Açılır Kanat', Math.max(1, Math.floor(kanatSay / 2)) * adet);
+          addHw('Sürme', 'Sürme Tekerlek Arabası (Çift Rulman)', isKompen ? 'Kompen Sürme Kanat Taşıyıcı' : 'RST116 Kanat Taşıyıcı', kanatSay * 2 * adet);
+          addHw('Sürme', 'Sürme Kilit & Gömme Kol Seti', isKompen ? 'Kompen Sürme Açılır Kanat' : 'RST116 Açılır Kanat', Math.max(1, Math.floor(kanatSay / 2)) * adet);
         } else if (res.cells) {
           res.cells.forEach(cl => {
             if (cl.mode === 'kanat' || cl.mode === 'kapi') {
@@ -8833,7 +8912,7 @@
                 addHw('İspanyolet', `${is9Aks ? '9 Aks PVC' : 'Euro-Kanal'} ${openLbl}`, `Kanat Boyu ~${hMm} mm`, adet);
                 addHw('Kol', (WINDOW_HANDLES && WINDOW_HANDLES[cl.handle]) || 'Pencere Kolu', 'Seçili Pencere Kolu', adet);
               }
-              if (cl.cellEsiksiz && cl.firca) addHw('Fırça', 'Eşiksiz Kapı Altı Fırça Profili', 'Alüminyum Taşıyıcılı', adet);
+              if (cl.cellEsiksiz && cl.firca) addHw('Fırça', 'Eşiksiz Kapı Altı Fırça Profili', isKompen ? 'PVC Kapı Altı Fırça' : 'Alüminyum Taşıyıcılı', adet);
             }
             if (cl.sineklik && cl.sineklik !== 'yok') {
               addHw('Sineklik', `Sineklik Seti (${cl.sineklik})`, 'Menteşe/Ray/Tül Dahil', adet);
@@ -8851,12 +8930,14 @@
       const totalContaMt = contaRows.reduce((s, r) => s + r.mt, 0);
       els.aksHardwareMeta.textContent = `${hwRows.length} kalem`;
       els.aksContaMeta.textContent = `${totalContaMt.toFixed(2)} mt`;
-      els.aksesuarSummaryBadge.textContent = `${hwRows.length} aksesuar kalemi · ${totalContaMt.toFixed(2)} mt conta · ${totalBoyaM2.toFixed(2)} m² boya yüzeyi`;
+      els.aksesuarSummaryBadge.textContent = totalBoyaM2 > 0
+        ? `${hwRows.length} aksesuar kalemi · ${totalContaMt.toFixed(2)} mt conta · ${totalBoyaM2.toFixed(2)} m² boya yüzeyi`
+        : `${hwRows.length} aksesuar kalemi · ${totalContaMt.toFixed(2)} mt conta`;
       els.aksHardwareBody.innerHTML = hwRows.length
         ? hwRows.map(r => `<tr class="hover:bg-slate-50"><td class="py-2 px-3 border-r border-slate-200 font-semibold text-purple-900">${r.cat}</td><td class="py-2 px-3 border-r border-slate-200 font-bold text-slate-900">${r.name}</td><td class="py-2 px-3 border-r border-slate-200 text-slate-600">${r.desc}</td><td class="py-2 px-3 text-right font-extrabold text-slate-900">${r.qty} adet</td></tr>`).join('')
         : '<tr><td colspan="4" class="py-4 text-center text-slate-400">Aksesuar bulunamadı.</td></tr>';
       els.aksContaBody.innerHTML = contaRows.map(r => `<tr class="hover:bg-emerald-50/40"><td class="py-2 px-3 border-r border-emerald-100 font-bold text-slate-900">${r.name}</td><td class="py-2 px-3 border-r border-emerald-100 text-slate-600">${r.place}</td><td class="py-2 px-3 border-r border-emerald-100 text-right font-bold">${r.mt.toFixed(2)} mt</td><td class="py-2 px-3 text-right font-semibold text-emerald-800">${Math.ceil(r.mt / 100)} rulo (100m)</td></tr>`).join('') +
-        `<tr class="bg-amber-50 font-bold text-amber-950 border-t-2 border-amber-200"><td class="py-2 px-3 border-r border-amber-200">Boya / Eloksal Yüzey Alanı</td><td class="py-2 px-3 border-r border-amber-200">Tüm Profiller Dış Çevre</td><td class="py-2 px-3 border-r border-amber-200 text-right">${totalBoyaM2.toFixed(2)} m²</td><td class="py-2 px-3 text-right">Fırın Boya / Eloksal</td></tr>`;
+        (totalBoyaM2 > 0 ? `<tr class="bg-amber-50 font-bold text-amber-950 border-t-2 border-amber-200"><td class="py-2 px-3 border-r border-amber-200">Boya / Eloksal Yüzey Alanı</td><td class="py-2 px-3 border-r border-amber-200">Tüm Profiller Dış Çevre</td><td class="py-2 px-3 border-r border-amber-200 text-right">${totalBoyaM2.toFixed(2)} m²</td><td class="py-2 px-3 text-right">Fırın Boya / Eloksal</td></tr>` : '');
     }
     if (els.optKerfInput) els.optKerfInput.addEventListener('input', renderOptimizasyonTab);
     if (els.optUseStockChk) els.optUseStockChk.addEventListener('change', renderOptimizasyonTab);
@@ -10762,6 +10843,104 @@
     renderMullionRows();
     updateUI();
     syncCustomerTabLock();
+    (function initMobileTouchUI() {
+      const nav = document.getElementById('mobileBottomNav');
+      const sheet = document.getElementById('mobileReportsSheet');
+      const closeSheetBtn = document.getElementById('closeMobileReportsBtn');
+      const mobileCustBadge = document.getElementById('mobileReportsCustBadge');
+      if (!nav) return;
+
+      const setMobileView = (view) => {
+        document.body.setAttribute('data-mobile-view', view);
+        nav.querySelectorAll('[data-mobile-nav]').forEach(btn => {
+          const isAct = btn.getAttribute('data-mobile-nav') === view;
+          btn.classList.toggle('text-blue-600', isAct);
+          btn.classList.toggle('bg-blue-50', isAct);
+          btn.classList.toggle('font-bold', isAct);
+          btn.classList.toggle('text-slate-600', !isAct);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      setMobileView('form');
+
+      nav.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-mobile-nav]');
+        if (!btn) return;
+        const view = btn.getAttribute('data-mobile-nav');
+        if (view === 'reports') {
+          if (mobileCustBadge) {
+            mobileCustBadge.textContent = activeCustomerFilter ? `Müşteri: ${activeCustomerFilter}` : 'Tüm Müşteriler';
+          }
+          if (sheet) sheet.classList.remove('hidden');
+          return;
+        }
+        if (sheet) sheet.classList.add('hidden');
+        setMobileView(view);
+      });
+
+      if (closeSheetBtn && sheet) {
+        closeSheetBtn.addEventListener('click', () => sheet.classList.add('hidden'));
+      }
+      if (sheet) {
+        sheet.addEventListener('click', (e) => {
+          if (e.target === sheet) { sheet.classList.add('hidden'); return; }
+          const rBtn = e.target.closest('[data-mobile-open-tab]');
+          if (!rBtn) return;
+          const tab = rBtn.getAttribute('data-mobile-open-tab');
+          sheet.classList.add('hidden');
+          if (tab) openTabInNewWindow(tab);
+        });
+      }
+    })();
   </script>
+
+  <!-- Mobile & Tablet Bottom Navigation Bar (< 1024px) -->
+  <nav id="mobileBottomNav" class="lg:hidden no-print fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg grid grid-cols-4 gap-1 px-1.5 py-1.5 text-[11px]">
+    <button type="button" data-mobile-nav="customers" class="flex flex-col items-center justify-center py-1 rounded-lg text-slate-600 transition">
+      <span class="text-base leading-none">👥</span>
+      <span class="mt-0.5">Müşteriler</span>
+    </button>
+    <button type="button" data-mobile-nav="form" class="flex flex-col items-center justify-center py-1 rounded-lg text-blue-600 bg-blue-50 font-bold transition">
+      <span class="text-base leading-none">✏️</span>
+      <span class="mt-0.5">Ölçü</span>
+    </button>
+    <button type="button" data-mobile-nav="drawing" class="flex flex-col items-center justify-center py-1 rounded-lg text-slate-600 transition">
+      <span class="text-base leading-none">📐</span>
+      <span class="mt-0.5">Çizim</span>
+    </button>
+    <button type="button" data-mobile-nav="reports" class="flex flex-col items-center justify-center py-1 rounded-lg text-slate-600 transition">
+      <span class="text-base leading-none">📊</span>
+      <span class="mt-0.5">Raporlar</span>
+    </button>
+  </nav>
+
+  <!-- Mobile Reports Launcher Sheet (< 1024px) -->
+  <div id="mobileReportsSheet" class="hidden lg:hidden no-print fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 p-4 space-y-3 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div>
+          <div class="text-sm font-bold text-slate-900">📊 Raporlar ve Sekmeler</div>
+          <div id="mobileReportsCustBadge" class="text-[11px] text-blue-700 font-semibold">Tüm Müşteriler</div>
+        </div>
+        <button id="closeMobileReportsBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">✕ Kapat</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <button type="button" data-mobile-open-tab="kesim" class="px-3 py-3 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-left">📋 Kesim Listesi</button>
+        <button type="button" data-mobile-open-tab="isEmri" class="px-3 py-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-900 font-semibold text-left">🏭 İş Emri</button>
+        <button type="button" data-mobile-open-tab="topluKesim" class="px-3 py-3 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-left">✂️ Toplu Kesim</button>
+        <button type="button" data-mobile-open-tab="topluCam" class="px-3 py-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 font-semibold text-left">🪟 Toplu Cam</button>
+        <button type="button" data-mobile-open-tab="topluResim" class="px-3 py-3 rounded-xl border border-slate-300 bg-slate-100 text-slate-900 font-semibold text-left">🖼️ Toplu Resim</button>
+        <button type="button" data-mobile-open-tab="optimizasyon" class="px-3 py-3 rounded-xl border border-teal-200 bg-teal-50 text-teal-900 font-semibold text-left">📏 6m Optimizasyon</button>
+        <button type="button" data-mobile-open-tab="siparis" class="px-3 py-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 font-semibold text-left">📦 Sipariş</button>
+        <button type="button" data-mobile-open-tab="aksesuar" class="px-3 py-3 rounded-xl border border-purple-200 bg-purple-50 text-purple-900 font-semibold text-left">🔩 Aksesuar</button>
+        <button type="button" data-mobile-open-tab="stok" class="px-3 py-3 rounded-xl border border-cyan-200 bg-cyan-50 text-cyan-900 font-semibold text-left">🧱 Stok</button>
+        <button type="button" data-mobile-open-tab="maliyet" class="px-3 py-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 font-semibold text-left">💰 Maliyet</button>
+        <button type="button" data-mobile-open-tab="maliyetAnaliz" class="px-3 py-3 rounded-xl border border-amber-300 bg-amber-100 text-amber-950 font-bold text-left">📊 Maliyet Analizi</button>
+        <button type="button" data-mobile-open-tab="kdv" class="px-3 py-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-900 font-semibold text-left">🧾 KDV</button>
+        <button type="button" data-mobile-open-tab="satis" class="col-span-2 px-3 py-3 rounded-xl border border-emerald-300 bg-emerald-100 text-emerald-950 font-bold text-center">💵 Satış / Teklif</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
