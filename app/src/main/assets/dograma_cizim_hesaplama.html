@@ -41,32 +41,45 @@
       .opt-bar-card { page-break-inside: avoid; break-inside: avoid; }
     }
     @media (max-width: 1023px) {
-      body { padding-bottom: 76px; }
+      body { padding-bottom: 92px; }
+      header.no-print, #quickReportTabsBar { display: none !important; }
       body[data-mobile-view="form"] #leftCustomerSidebar,
       body[data-mobile-view="form"] #cadRightPanel { display: none !important; }
       body[data-mobile-view="customers"] #cadFormPanel,
       body[data-mobile-view="customers"] #cadRightPanel { display: none !important; }
       body[data-mobile-view="drawing"] #leftCustomerSidebar,
       body[data-mobile-view="drawing"] #cadFormPanel { display: none !important; }
-      body[data-mobile-view="customers"] #leftCustNamesList { max-height: 62vh !important; }
+      body[data-mobile-view="customers"] #leftCustNamesList { max-height: 64vh !important; }
+      body:not(.mobile-show-adv) #kasaTypeDetails,
+      body:not(.mobile-show-adv) #etekAdvDetails,
+      body:not(.mobile-show-adv) #dualMullionControls,
+      body:not(.mobile-show-adv) #cadKpiSummaryGrid { display: none !important; }
       #bottomTabsSection {
         inset: 0 !important;
         border-radius: 0 !important;
         border-width: 0 !important;
-        padding: 12px 12px 84px 12px !important;
+        padding: 12px 12px 92px 12px !important;
       }
       #cadFormPanel input, #cadFormPanel select, #cadFormPanel button, #leftCustSearchInput {
-        min-height: 38px;
-      }
-      #quickReportTabsBar {
-        overflow-x: auto;
-        flex-wrap: nowrap !important;
+        min-height: 40px;
       }
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
+<body data-mobile-view="form" class="bg-slate-50 text-slate-800 min-h-screen">
   <div class="poz-print-hide max-w-7xl mx-auto p-3 sm:p-5 space-y-4">
+    <!-- Mobile Compact Top Header (< 1024px) -->
+    <div id="mobileTopHeader" class="lg:hidden no-print bg-slate-900 text-white rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+      <div class="min-w-0 flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded bg-blue-600 text-[11px] font-extrabold tracking-wide shrink-0">PENERSA</span>
+        <span id="mobileTopCustName" class="text-xs text-slate-200 font-semibold truncate">Tüm Müşteriler</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="mobileNewPozBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Poz</button>
+        <button id="mobileParamsBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold" title="Profil Parametreleri">⚙</button>
+      </div>
+    </div>
+
     <!-- Header -->
     <header class="no-print bg-slate-900 text-white rounded-xl px-5 py-4 flex flex-wrap items-start sm:items-center justify-between gap-4 shadow-sm">
       <div class="flex flex-col items-start gap-2.5">
@@ -729,7 +742,7 @@
           </details>
 
           <!-- Gelişmiş Kenar & Eşik Payı (Katlanabilir Sade Alan) -->
-          <details class="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs">
+          <details id="etekAdvDetails" class="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs">
             <summary class="font-semibold text-slate-700 cursor-pointer select-none">⚙️ Gelişmiş Kenar & Eşik Ayarları (Etek Profili / Zemin Payı)</summary>
             <div class="mt-2.5 space-y-2.5 pt-2 border-t border-slate-200">
               <label class="block text-xs">
@@ -790,13 +803,14 @@
 
           </div><!-- /menteseliOnlyControls -->
 
+          <button id="mobileToggleAdvBtn" type="button" class="lg:hidden w-full py-2 px-3 rounded-lg border border-slate-300 bg-slate-50 text-slate-700 text-xs font-semibold">⚙️ Gelişmiş Ayarları Göster</button>
           <button id="addRowBtn" type="button" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
             Kesim Listesine Ekle
           </button>
         </div>
 
         <!-- Instant Output Cards -->
-        <div class="grid grid-cols-2 gap-3">
+        <div id="cadKpiSummaryGrid" class="grid grid-cols-2 gap-3">
           <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
             <div class="text-xs text-slate-500 font-medium">Ortakayıt Boyu</div>
             <div id="outOrtakayit" class="mt-1 text-sm sm:text-base font-bold text-slate-900">—</div>
@@ -8452,6 +8466,9 @@
           if (els.musterilerTabView && !els.musterilerTabView.classList.contains('hidden')) {
             switchBottomTab('kesim');
           }
+          if (window.innerWidth < 1024 && typeof window.__setMobileView === 'function') {
+            window.__setMobileView('form');
+          }
 
         }
       });
@@ -10843,84 +10860,34 @@
     renderMullionRows();
     updateUI();
     syncCustomerTabLock();
-    (function initMobileTouchUI() {
-      const nav = document.getElementById('mobileBottomNav');
-      const sheet = document.getElementById('mobileReportsSheet');
-      const closeSheetBtn = document.getElementById('closeMobileReportsBtn');
-      const mobileCustBadge = document.getElementById('mobileReportsCustBadge');
-      if (!nav) return;
-
-      const setMobileView = (view) => {
-        document.body.setAttribute('data-mobile-view', view);
-        nav.querySelectorAll('[data-mobile-nav]').forEach(btn => {
-          const isAct = btn.getAttribute('data-mobile-nav') === view;
-          btn.classList.toggle('text-blue-600', isAct);
-          btn.classList.toggle('bg-blue-50', isAct);
-          btn.classList.toggle('font-bold', isAct);
-          btn.classList.toggle('text-slate-600', !isAct);
-        });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      };
-
-      setMobileView('form');
-
-      nav.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-mobile-nav]');
-        if (!btn) return;
-        const view = btn.getAttribute('data-mobile-nav');
-        if (view === 'reports') {
-          if (mobileCustBadge) {
-            mobileCustBadge.textContent = activeCustomerFilter ? `Müşteri: ${activeCustomerFilter}` : 'Tüm Müşteriler';
-          }
-          if (sheet) sheet.classList.remove('hidden');
-          return;
-        }
-        if (sheet) sheet.classList.add('hidden');
-        setMobileView(view);
-      });
-
-      if (closeSheetBtn && sheet) {
-        closeSheetBtn.addEventListener('click', () => sheet.classList.add('hidden'));
-      }
-      if (sheet) {
-        sheet.addEventListener('click', (e) => {
-          if (e.target === sheet) { sheet.classList.add('hidden'); return; }
-          const rBtn = e.target.closest('[data-mobile-open-tab]');
-          if (!rBtn) return;
-          const tab = rBtn.getAttribute('data-mobile-open-tab');
-          sheet.classList.add('hidden');
-          if (tab) openTabInNewWindow(tab);
-        });
-      }
-    })();
   </script>
 
   <!-- Mobile & Tablet Bottom Navigation Bar (< 1024px) -->
-  <nav id="mobileBottomNav" class="lg:hidden no-print fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg grid grid-cols-4 gap-1 px-1.5 py-1.5 text-[11px]">
-    <button type="button" data-mobile-nav="customers" class="flex flex-col items-center justify-center py-1 rounded-lg text-slate-600 transition">
+  <nav id="mobileBottomNav" style="padding-bottom: max(14px, env(safe-area-inset-bottom)); z-index: 9999;" class="lg:hidden no-print fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg grid grid-cols-4 gap-1 px-2 pt-2 text-[11px]">
+    <button type="button" onclick="window.__mobileNavClick && window.__mobileNavClick('customers')" data-mobile-nav="customers" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-slate-600 transition">
       <span class="text-base leading-none">👥</span>
-      <span class="mt-0.5">Müşteriler</span>
+      <span class="mt-1">Müşteriler</span>
     </button>
-    <button type="button" data-mobile-nav="form" class="flex flex-col items-center justify-center py-1 rounded-lg text-blue-600 bg-blue-50 font-bold transition">
+    <button type="button" onclick="window.__mobileNavClick && window.__mobileNavClick('form')" data-mobile-nav="form" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-blue-600 bg-blue-50 font-bold transition">
       <span class="text-base leading-none">✏️</span>
-      <span class="mt-0.5">Ölçü</span>
+      <span class="mt-1">Ölçü</span>
     </button>
-    <button type="button" data-mobile-nav="drawing" class="flex flex-col items-center justify-center py-1 rounded-lg text-slate-600 transition">
+    <button type="button" onclick="window.__mobileNavClick && window.__mobileNavClick('drawing')" data-mobile-nav="drawing" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-slate-600 transition">
       <span class="text-base leading-none">📐</span>
-      <span class="mt-0.5">Çizim</span>
+      <span class="mt-1">Çizim</span>
     </button>
-    <button type="button" data-mobile-nav="reports" class="flex flex-col items-center justify-center py-1 rounded-lg text-slate-600 transition">
+    <button type="button" onclick="window.__mobileNavClick && window.__mobileNavClick('reports')" data-mobile-nav="reports" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-slate-600 transition">
       <span class="text-base leading-none">📊</span>
-      <span class="mt-0.5">Raporlar</span>
+      <span class="mt-1">Raporlar</span>
     </button>
   </nav>
 
   <!-- Mobile Reports Launcher Sheet (< 1024px) -->
   <div id="mobileReportsSheet" class="hidden lg:hidden no-print fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 p-4 space-y-3 max-h-[85vh] overflow-y-auto">
+    <div style="padding-bottom: max(18px, env(safe-area-inset-bottom));" class="w-full max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 p-4 space-y-3 max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
         <div>
-          <div class="text-sm font-bold text-slate-900">📊 Raporlar ve Sekmeler</div>
+          <div class="text-sm font-bold text-slate-900">📊 Raporlar ve İşlemler</div>
           <div id="mobileReportsCustBadge" class="text-[11px] text-blue-700 font-semibold">Tüm Müşteriler</div>
         </div>
         <button id="closeMobileReportsBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">✕ Kapat</button>
@@ -10939,8 +10906,130 @@
         <button type="button" data-mobile-open-tab="maliyetAnaliz" class="px-3 py-3 rounded-xl border border-amber-300 bg-amber-100 text-amber-950 font-bold text-left">📊 Maliyet Analizi</button>
         <button type="button" data-mobile-open-tab="kdv" class="px-3 py-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-900 font-semibold text-left">🧾 KDV</button>
         <button type="button" data-mobile-open-tab="satis" class="col-span-2 px-3 py-3 rounded-xl border border-emerald-300 bg-emerald-100 text-emerald-950 font-bold text-center">💵 Satış / Teklif</button>
+        <button type="button" id="mobileExportJsonBtn" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold text-left">💾 Yedek Al</button>
+        <button type="button" id="mobileImportJsonBtn" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold text-left">📂 Yedek Yükle</button>
       </div>
     </div>
   </div>
+
+  <script>
+    (function initMobileTouchUI() {
+      const nav = document.getElementById('mobileBottomNav');
+      const sheet = document.getElementById('mobileReportsSheet');
+      const closeSheetBtn = document.getElementById('closeMobileReportsBtn');
+      const mobileCustBadge = document.getElementById('mobileReportsCustBadge');
+      const mobileTopCustName = document.getElementById('mobileTopCustName');
+      const mobileNewPozBtn = document.getElementById('mobileNewPozBtn');
+      const mobileParamsBtn = document.getElementById('mobileParamsBtn');
+      const mobileToggleAdvBtn = document.getElementById('mobileToggleAdvBtn');
+      const mobileExportJsonBtn = document.getElementById('mobileExportJsonBtn');
+      const mobileImportJsonBtn = document.getElementById('mobileImportJsonBtn');
+      if (!nav) return;
+
+      const syncTopCust = () => {
+        if (!mobileTopCustName) return;
+        const c = (typeof activeCustomerFilter !== 'undefined' && activeCustomerFilter)
+          ? activeCustomerFilter
+          : ((document.getElementById('inMusteri') && document.getElementById('inMusteri').value.trim()) || 'Tüm Müşteriler');
+        mobileTopCustName.textContent = c;
+      };
+
+      let currentMobileView = 'form';
+      const applyMobilePanels = (view) => {
+        const leftPanel = document.getElementById('leftCustomerSidebar');
+        const formPanel = document.getElementById('cadFormPanel');
+        const rightPanel = document.getElementById('cadRightPanel');
+        const isMob = window.innerWidth < 1024;
+        if (!isMob) {
+          [leftPanel, formPanel, rightPanel].forEach(el => { if (el) el.style.removeProperty('display'); });
+          return;
+        }
+        if (leftPanel) leftPanel.style.setProperty('display', view === 'customers' ? 'block' : 'none', 'important');
+        if (formPanel) formPanel.style.setProperty('display', view === 'form' ? 'block' : 'none', 'important');
+        if (rightPanel) rightPanel.style.setProperty('display', view === 'drawing' ? 'flex' : 'none', 'important');
+      };
+
+      const setMobileView = (view) => {
+        currentMobileView = view;
+        document.body.setAttribute('data-mobile-view', view);
+        applyMobilePanels(view);
+        nav.querySelectorAll('[data-mobile-nav]').forEach(btn => {
+          const isAct = btn.getAttribute('data-mobile-nav') === view;
+          btn.classList.toggle('text-blue-600', isAct);
+          btn.classList.toggle('bg-blue-50', isAct);
+          btn.classList.toggle('font-bold', isAct);
+          btn.classList.toggle('text-slate-600', !isAct);
+        });
+        syncTopCust();
+        window.scrollTo(0, 0);
+      };
+      window.__setMobileView = setMobileView;
+      window.__mobileNavClick = (view) => {
+        if (view === 'reports') {
+          if (mobileCustBadge) {
+            mobileCustBadge.textContent = (typeof activeCustomerFilter !== 'undefined' && activeCustomerFilter)
+              ? `Müşteri: ${activeCustomerFilter}`
+              : 'Tüm Müşteriler';
+          }
+          if (sheet) sheet.classList.remove('hidden');
+          return;
+        }
+        if (sheet) sheet.classList.add('hidden');
+        setMobileView(view);
+      };
+      window.addEventListener('resize', () => applyMobilePanels(currentMobileView));
+
+      setMobileView('form');
+
+      if (closeSheetBtn && sheet) {
+        closeSheetBtn.addEventListener('click', () => sheet.classList.add('hidden'));
+      }
+      if (sheet) {
+        sheet.addEventListener('click', (e) => {
+          if (e.target === sheet) { sheet.classList.add('hidden'); return; }
+          const rBtn = e.target.closest('[data-mobile-open-tab]');
+          if (!rBtn) return;
+          const tab = rBtn.getAttribute('data-mobile-open-tab');
+          sheet.classList.add('hidden');
+          if (tab && typeof openTabInNewWindow === 'function') openTabInNewWindow(tab);
+        });
+      }
+      if (mobileNewPozBtn) {
+        mobileNewPozBtn.addEventListener('click', () => {
+          const np = document.getElementById('newPozBtn');
+          if (np) np.click();
+          setMobileView('form');
+        });
+      }
+      if (mobileParamsBtn) {
+        mobileParamsBtn.addEventListener('click', () => {
+          const tb = document.getElementById('toggleParamsBtn');
+          if (tb) tb.click();
+        });
+      }
+      if (mobileToggleAdvBtn) {
+        mobileToggleAdvBtn.addEventListener('click', () => {
+          const on = document.body.classList.toggle('mobile-show-adv');
+          mobileToggleAdvBtn.textContent = on ? '⚙️ Gelişmiş Ayarları Gizle' : '⚙️ Gelişmiş Ayarları Göster';
+        });
+      }
+      if (mobileExportJsonBtn) {
+        mobileExportJsonBtn.addEventListener('click', () => {
+          if (sheet) sheet.classList.add('hidden');
+          const b = document.getElementById('exportJsonBtn');
+          if (b) b.click();
+        });
+      }
+      if (mobileImportJsonBtn) {
+        mobileImportJsonBtn.addEventListener('click', () => {
+          if (sheet) sheet.classList.add('hidden');
+          const b = document.getElementById('importJsonInput');
+          if (b) b.click();
+        });
+      }
+      const inMus = document.getElementById('inMusteri');
+      if (inMus) inMus.addEventListener('input', syncTopCust);
+    })();
+  </script>
 </body>
 </html>
