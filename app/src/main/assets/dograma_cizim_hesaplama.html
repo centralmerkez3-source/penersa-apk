@@ -564,6 +564,13 @@
               <div class="mt-1 flex items-center gap-2">
                 <span id="colorSwatch" class="w-6 h-8 rounded-md border border-slate-300 shrink-0" style="background-color:#cbd5e1"></span>
                 <select id="inRenk" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <optgroup label="PVC Folyo / Standart Renkler">
+                    <option value="pvc_beyaz">Beyaz (PVC)</option>
+                    <option value="pvc_antrasit">Antrasit Gri (PVC)</option>
+                    <option value="pvc_altin_mese">Altın Meşe (PVC Folyo)</option>
+                    <option value="pvc_maun">Maun (PVC Folyo)</option>
+                    <option value="pvc_findik">Fındık / Ceviz (PVC Folyo)</option>
+                  </optgroup>
                   <optgroup label="Eloksal Renkler">
                     <option value="eloksal_mat" selected>Mat Eloksal (Doğal)</option>
                     <option value="eloksal_siyah">Siyah Eloksal</option>
@@ -593,15 +600,21 @@
                   <option value="20">20 mm</option>
                   <option value="28">28 mm</option>
                   <option value="32">32 mm</option>
+                  <option value="36">36 mm</option>
                   <option value="4">4 mm</option>
+                  <option value="5">5 mm</option>
                   <option value="6">6 mm</option>
+                  <option value="8">8 mm</option>
+                  <option value="10">10 mm</option>
+                  <option value="12">12 mm</option>
                 </select>
               </label>
-              <label class="block text-xs col-span-3">
+              <div class="block text-xs col-span-3">
                 <span class="text-slate-600 font-medium">Cam Tipi</span>
-                <input id="inCamTipi" list="camTipiDatalist" type="text" value="" placeholder="4+16+4 Isıcam" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <select id="inCamTipiSelect" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                <input id="inCamTipi" list="camTipiDatalist" type="text" value="4+16+4 Isıcam" placeholder="Örn: 6+16+44.2 Reflekte" class="hidden mt-1.5 w-full rounded-lg border border-indigo-300 bg-indigo-50/40 px-2 py-1.5 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 <datalist id="camTipiDatalist"></datalist>
-              </label>
+              </div>
             </div>
             <div class="sm:col-span-12 flex flex-wrap items-center gap-2 text-xs">
               <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-slate-700">
@@ -1053,47 +1066,11 @@
       </div>
 
       <div id="kesimTabView">
-      <div class="overflow-x-auto">
-        <table class="w-full text-xs text-left border-collapse">
-          <thead id="kesimTheadCustomer" class="hidden">
-            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-              <th class="py-2.5 px-3 font-semibold">Müşteri Adı</th>
-              <th class="py-2.5 px-3 font-semibold">Poz Numaraları</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Poz / Adet</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Toplam Doğrama</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Toplam Cam</th>
-              <th class="py-2.5 px-3 font-semibold">Profil Renkleri</th>
-              <th class="no-print py-2.5 px-3 font-semibold text-center">İşlem</th>
-            </tr>
-          </thead>
-          <thead id="kesimTheadPoz">
-            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-              <th class="py-2 px-3 font-semibold">Şekil</th>
-              <th class="py-2 px-3 font-semibold">Müşteri</th>
-              <th class="py-2 px-3 font-semibold">Poz</th>
-              <th class="py-2 px-3 font-semibold">Profil Rengi</th>
-              <th class="py-2 px-3 font-semibold">Cam Tipi</th>
-              <th class="py-2 px-3 font-semibold">Yapı / Tip</th>
-              <th class="py-2 px-3 font-semibold text-right">Kasa (En×Boy)</th>
-              <th class="py-2 px-3 font-semibold text-right">Kasa Kesim</th>
-              <th class="py-2 px-3 font-semibold text-right">Adet</th>
-              <th class="py-2 px-3 font-semibold text-right">Ortakayıt</th>
-              <th class="py-2 px-3 font-semibold text-right">Etek Profili</th>
-              <th class="py-2 px-3 font-semibold text-right">Kanat / Kapı</th>
-              <th class="py-2 px-3 font-semibold text-right">Açılır Cam</th>
-              <th class="py-2 px-3 font-semibold text-right">Sabit Cam</th>
-              <th class="py-2 px-3 font-semibold">Detay (Açılım / Eşik / Etek)</th>
-              <th class="py-2 px-3 font-semibold">Kesim Açıları</th>
-              <th class="no-print py-2 px-3 font-semibold text-center">İşlem</th>
-            </tr>
-          </thead>
-          <tbody id="cutListBody" class="divide-y divide-slate-100">
-            <tr>
-              <td colspan="17" class="py-6 text-center text-slate-400">Henüz kalem eklenmedi. Yukarıdan ölçü girip "Kesim Listesine Ekle" butonuna basın.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <div id="kesimTheadCustomer" class="hidden"></div>
+        <div id="kesimTheadPoz" class="hidden"></div>
+        <div id="cutListBody" class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="col-span-full py-6 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl">Henüz kalem eklenmedi. Yukarıdan ölçü girip "KAYDET (Kesim Listesine Ekle)" butonuna basın.</div>
+        </div>
       </div>
 
 
@@ -2199,6 +2176,7 @@
       inRenkOzel: document.getElementById('inRenkOzel'),
       inRenkHex: document.getElementById('inRenkHex'),
       inCamTipi: document.getElementById('inCamTipi'),
+      inCamTipiSelect: document.getElementById('inCamTipiSelect'),
       camTipiDatalist: document.getElementById('camTipiDatalist'),
       chkTopluResimProfil: document.getElementById('chkTopluResimProfil'),
       chkTopluResimCam: document.getElementById('chkTopluResimCam'),
@@ -2241,6 +2219,11 @@
     };
 
     const PROFILE_COLORS = {
+      pvc_beyaz: { label: 'Beyaz (PVC)', hex: '#f8fafc', stroke: '#475569', dark: false },
+      pvc_antrasit: { label: 'Antrasit Gri (PVC)', hex: '#374151', stroke: '#111827', dark: true },
+      pvc_altin_mese: { label: 'Altın Meşe (PVC)', hex: '#b4763c', stroke: '#5c3317', dark: true },
+      pvc_maun: { label: 'Maun (PVC)', hex: '#6b2d26', stroke: '#3b1511', dark: true },
+      pvc_findik: { label: 'Fındık / Ceviz (PVC)', hex: '#7c4d2b', stroke: '#422512', dark: true },
       eloksal_mat: { label: 'Mat Eloksal (Doğal)', hex: '#cbd5e1', stroke: '#334155', dark: false },
       eloksal_siyah: { label: 'Siyah Eloksal', hex: '#1e293b', stroke: '#0f172a', dark: true },
       eloksal_bronz: { label: 'Bronz Eloksal', hex: '#78553a', stroke: '#451a03', dark: true },
@@ -3346,21 +3329,53 @@
       } else {
         setDogramaTip('menteseli', null, true);
       }
+      if (!silent) {
+        kasaProfileSides = { ust: '', alt: '', sol: '', sag: '' };
+        kasaSideTypes = { ust: '', alt: '', sol: '', sag: '' };
+        cellProfileCodes = {};
+        mullionProfileCodes = {};
+        if (els.inRenk) {
+          if (isKomp && els.inRenk.value.startsWith('eloksal_')) {
+            els.inRenk.value = 'pvc_beyaz';
+          } else if (!isKomp && els.inRenk.value.startsWith('pvc_')) {
+            els.inRenk.value = 'eloksal_mat';
+          }
+        }
+      }
       syncKompenEtekUI();
       updateProfileSummaryBadge();
       saveParams();
       if (!silent) {
         const custTarget = activeCustomerFilter || (els.inMusteri ? els.inMusteri.value.trim() : '');
         let updatedCount = 0;
-        if (custTarget && Array.isArray(cutList) && cutList.length > 0) {
+        if (Array.isArray(cutList) && cutList.length > 0) {
           const snapParams = getParams();
           const nowIso = new Date().toISOString();
           cutList.forEach(item => {
             const cName = (item.musteri || '').trim() || 'Belirtilmemiş';
-            if (cName === custTarget && item.state) {
+            const matchesTarget = custTarget ? (cName === custTarget) : true;
+            if (matchesTarget && item.state) {
               item.state.profilSerisi = key;
               item.state.paramsSnapshot = { ...snapParams };
-              if (isKomp) item.state.etek = { alt: false, ust: false, sol: false, sag: false };
+              item.state.rw55Kasa = pr.kasaCode;
+              item.state.rw55Kanat = pr.kanatCode;
+              item.state.rw55Kapi = pr.kapiCode;
+              item.state.rw55Ortakayit = pr.ortakayitCode;
+              item.state.rw55Etek = pr.etekCode;
+              item.state.kasaProfileSides = { ust: '', alt: '', sol: '', sag: '' };
+              item.state.kasaSideTypes = { ust: '', alt: '', sol: '', sag: '' };
+              item.state.cellProfileCodes = {};
+              item.state.mullionProfileCodes = {};
+              if (isKomp) {
+                item.state.etek = { alt: false, ust: false, sol: false, sag: false };
+                if (!item.state.renkKey || String(item.state.renkKey).startsWith('eloksal_')) {
+                  item.state.renkKey = 'pvc_beyaz';
+                  item.renk = PROFILE_COLORS.pvc_beyaz.label;
+                }
+              } else if (String(item.state.renkKey || '').startsWith('pvc_')) {
+                item.state.renkKey = 'eloksal_mat';
+                item.renk = PROFILE_COLORS.eloksal_mat.label;
+              }
               const r = calculateForState(item.state);
               if (r && r.valid) {
                 item.tip = r.tip;
@@ -3372,6 +3387,7 @@
                 item.scamText = r.scamText;
                 item.detailSummary = r.detailSummary;
                 item.kesimAcilari = r.kesimAcilari;
+                item.profileDetails = r.profileDetails || [];
               }
               item.updatedAt = nowIso;
               updatedCount++;
@@ -3384,7 +3400,7 @@
         }
         updateUI();
         if (updatedCount > 0) {
-          showToast(`${custTarget} müşterisinin ${updatedCount} pozu ${pr.label} serisine göre güncellendi.`);
+          showToast(`${custTarget ? custTarget + ' müşterisinin' : 'Listedeki'} ${updatedCount} pozu ${pr.label} serisine göre güncellendi.`);
         } else {
           showToast(`${pr.label} profil ölçüleri yüklendi.`);
         }
@@ -3654,6 +3670,13 @@
         mullionProfileCodes: JSON.parse(JSON.stringify(mullionProfileCodes)),
         kasaProfileSides: JSON.parse(JSON.stringify(kasaProfileSides)),
         kasaSideTypes: JSON.parse(JSON.stringify(kasaSideTypes)),
+        profilSerisi: els.inProfilSerisi ? els.inProfilSerisi.value : (els.pSystemPreset ? els.pSystemPreset.value : 'custom'),
+        paramsSnapshot: getParams(),
+        rw55Kasa: els.pKasaCode ? els.pKasaCode.value : 'CUSTOM',
+        rw55Kanat: els.pKanatCode ? els.pKanatCode.value : 'CUSTOM',
+        rw55Kapi: els.pKapiCode ? els.pKapiCode.value : 'CUSTOM',
+        rw55Ortakayit: els.pOrtakayitCode ? els.pOrtakayitCode.value : 'CUSTOM',
+        rw55Etek: els.pEtekCode ? els.pEtekCode.value : 'CUSTOM',
       };
     }
 
@@ -3774,7 +3797,7 @@
           for (let i = 0; i < 2; i++) cutPieces.push({ cat: `Kenet (${kenetCodeEff})`, len: Bh, angle: '90° / 90°' });
           etekMm = 2 * Bh;
           etekText = `Kenet: 2×${Bh}`;
-          surmeLines.push({ code: kenetCode, name: 'Kenet Adaptörü', spec: `2×${Bh} mm (90°)`, kg: (etekMm / 1000) * kenetW });
+          surmeLines.push({ code: kenetCodeEff, name: 'Kenet Adaptörü', spec: `2×${Bh} mm (90°)`, kg: (etekMm / 1000) * kenetW });
           totalKg += (etekMm / 1000) * kenetW;
 
           // Cam Çıtası: 4x Gw, 4x Gh
@@ -3809,7 +3832,7 @@
           for (let i = 0; i < 4; i++) cutPieces.push({ cat: `Kenet (${kenetCodeEff})`, len: Bh, angle: '90° / 90°' });
           etekMm = 4 * Bh;
           etekText = `Kenet: 4×${Bh}`;
-          surmeLines.push({ code: kenetCode, name: 'Kenet Adaptörü', spec: `4×${Bh} mm (90°)`, kg: (etekMm / 1000) * kenetW });
+          surmeLines.push({ code: kenetCodeEff, name: 'Kenet Adaptörü', spec: `4×${Bh} mm (90°)`, kg: (etekMm / 1000) * kenetW });
           totalKg += (etekMm / 1000) * kenetW;
 
           // Orta Birleşim: 1x M
@@ -3866,7 +3889,7 @@
           cutPieces.push({ cat: `Kenet (${kenetCodeEff})`, len: T1, angle: '90° / 90°' });
           cutPieces.push({ cat: `Kenet (${kenetCodeEff})`, len: T2, angle: '90° / 90°' });
           const kenetTot = T1 + T2;
-          surmeLines.push({ code: kenetCode, name: 'Kenet Adaptörü', spec: `1×${T1} + 1×${T2} mm (90°)`, kg: (kenetTot / 1000) * kenetW });
+          surmeLines.push({ code: kenetCodeEff, name: 'Kenet Adaptörü', spec: `1×${T1} + 1×${T2} mm (90°)`, kg: (kenetTot / 1000) * kenetW });
           totalKg += (kenetTot / 1000) * kenetW;
 
           // Sabit Cam Adaptörü T116 A 06: 2x K1, 1x K2
@@ -3926,7 +3949,7 @@
           for (let i = 0; i < 2; i++) cutPieces.push({ cat: `Kenet (${kenetCodeEff})`, len: T1, angle: '90° / 90°' });
           for (let i = 0; i < 2; i++) cutPieces.push({ cat: `Kenet (${kenetCodeEff})`, len: T2, angle: '90° / 90°' });
           const kenetTot = 2 * (T1 + T2);
-          surmeLines.push({ code: kenetCode, name: 'Kenet Adaptörü', spec: `2×${T1} + 2×${T2} mm (90°)`, kg: (kenetTot / 1000) * kenetW });
+          surmeLines.push({ code: kenetCodeEff, name: 'Kenet Adaptörü', spec: `2×${T1} + 2×${T2} mm (90°)`, kg: (kenetTot / 1000) * kenetW });
           totalKg += (kenetTot / 1000) * kenetW;
 
           // Sabit Cam Adaptörü T116 A 06: 2x K
@@ -4106,7 +4129,7 @@
       const stFirca = st.cellFirca || {};
       const globalEsiksizFirca = st.esiksizFirca !== false;
       const stInner = st.cellInnerMullions || {};
-      const biniProf = getBiniProfileForSeries(st.systemPreset || (els.pSystemPreset ? els.pSystemPreset.value : 'custom'));
+      const biniProf = getBiniProfileForSeries(activeSeriesKey);
 
       const isSashMode = (m) => m === 'kanat' || m === 'kapi';
       const isCellEsiksiz = (r, c, mode) => stEsiksiz && r === numRows - 1 && isSashMode(mode);
@@ -5993,17 +6016,21 @@
       } else {
         els.badgeTip.textContent = res.tip;
         els.outOrtakayit.textContent = res.ortakayitText;
+        const curSysKey = (res.p && res.p.systemKey) || (els.inProfilSerisi ? els.inProfilSerisi.value : '');
+        const isKompSurmeUI = isKompenSeries(curSysKey);
+        const surmeKnLine = res.isSurme && res.surmeData && res.surmeData.surmeLines && res.surmeData.surmeLines.find(l => l.name === 'Sürme Kanat');
+        const surmeOrtLine = res.isSurme && res.surmeData && res.surmeData.surmeLines && res.surmeData.surmeLines.find(l => l.name.includes('Orta'));
         els.outOrtakayitSub.textContent = res.isSurme
-          ? (res.surmeRay === 'tek' ? 'AT116F03 / Birleşim (90°)' : (res.surmeKanat === 4 ? 'AT116A04 Birleşim (90°)' : 'Çift Raylı'))
+          ? (res.surmeRay === 'tek' ? `${(surmeOrtLine && surmeOrtLine.code) || (isKompSurmeUI ? 'Kompen Ortakayıt' : 'AT116F03')} / Birleşim (90°)` : (res.surmeKanat === 4 ? `${isKompSurmeUI ? 'Kompen Orta Birleşim' : 'AT116A04 Birleşim'} (90°)` : 'Çift Raylı'))
           : ((res.sortedX.length || res.sortedY.length) ? 'Merkez bağlantılı' : 'Kayıt eklenmedi');
         els.outKanat.textContent = res.kanatText;
-        if (els.outKanatSub) els.outKanatSub.textContent = res.isSurme ? 'mm (AT116V01 Sürme Kanat)' : `mm (Basma +${res.p.basma} mm dahil)`;
+        if (els.outKanatSub) els.outKanatSub.textContent = res.isSurme ? `mm (${(surmeKnLine && surmeKnLine.code) || (isKompSurmeUI ? 'Kompen Sürme Kanat' : 'AT116V01 Sürme Kanat')})` : `mm (Basma +${res.p.basma} mm dahil)`;
         els.outAcam.textContent = res.acamText;
         if (els.outAcamSub) els.outAcamSub.textContent = res.isSurme ? 'mm (Sürme Kanat Camı)' : `mm (${res.p.camBosluk} mm boşluk düşüldü)`;
         els.outScam.textContent = res.scamText;
         if (res.isSurme && res.surmeData) {
           if (els.surmeFormulaBadge) els.surmeFormulaBadge.textContent = res.surmeData.formulaDesc;
-          if (els.surmeWeightBadge) els.surmeWeightBadge.textContent = `Toplam Alüminyum: ${res.surmeData.totalKg.toFixed(2)} kg`;
+          if (els.surmeWeightBadge) els.surmeWeightBadge.textContent = `${isKompSurmeUI ? 'Toplam PVC Profil' : 'Toplam Alüminyum'}: ${res.surmeData.totalKg.toFixed(2)} kg`;
           if (els.surmeDetailGrid) {
             els.surmeDetailGrid.innerHTML = res.surmeData.surmeLines.map(ln => `
               <div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 flex items-center justify-between gap-2">
@@ -6036,6 +6063,31 @@
       } catch (e) {}
     }
 
+    function getItemSeriesKey(item) {
+      const st = (item && item.state) || {};
+      return st.profilSerisi || st.systemPreset || (st.paramsSnapshot && st.paramsSnapshot.systemKey) || (els.inProfilSerisi ? els.inProfilSerisi.value : '') || 'rwt55';
+    }
+    function repairCutListSeries() {
+      let changed = false;
+      cutList.forEach(item => {
+        if (!item || !item.state) return;
+        const st = item.state;
+        if (!st.profilSerisi) {
+          if (st.paramsSnapshot && st.paramsSnapshot.systemKey && st.paramsSnapshot.systemKey !== 'custom') {
+            st.profilSerisi = st.paramsSnapshot.systemKey;
+            changed = true;
+          } else if (Array.isArray(item.profileDetails) && item.profileDetails.some(d => String(d.code || '').startsWith('Kom '))) {
+            const firstKom = item.profileDetails.find(d => String(d.code || '').startsWith('Kom '));
+            const prof = firstKom ? getCatalogProfileAny(firstKom.code) : null;
+            if (prof && prof.sys) {
+              st.profilSerisi = prof.sys;
+              changed = true;
+            }
+          }
+        }
+      });
+      if (changed) saveCutList();
+    }
     function loadCutList() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -6044,6 +6096,7 @@
         if (parsed && Array.isArray(parsed.cutList)) {
           cutList = parsed.cutList;
           nextId = Number(parsed.nextId) || (cutList.reduce((m, i) => Math.max(m, i.id || 0), 0) + 1);
+          repairCutListSeries();
         }
       } catch (e) {}
     }
@@ -6121,8 +6174,9 @@
         saveParams();
         updateProfileSummaryBadge();
       }
-      els.inCamTipi.value = st.camTipi || '';
+      els.inCamTipi.value = st.camTipi || '4+16+4 Isıcam';
       if (els.inCamKalinlik) els.inCamKalinlik.value = String(st.camKalinlik || 24);
+      if (typeof syncCamSelectUI === 'function') syncCamSelectUI();
       if (els.chkBiColor) {
         els.chkBiColor.checked = !!st.biColor;
         if (els.inRenkIc) {
@@ -6232,9 +6286,90 @@
     const TOPLU_RESIM_OPTS_KEY = 'penersa_toplu_resim_opts_v1';
     let camHistory = [];
 
+    const GLASS_PRESETS = [
+      { group: '24 mm Isıcamlar', label: '4+16+4 Isıcam', thick: '24' },
+      { group: '24 mm Isıcamlar', label: '4+16+4 Konfor Isıcam', thick: '24' },
+      { group: '24 mm Isıcamlar', label: '4+16+4 Sinerji Isıcam', thick: '24' },
+      { group: '24 mm Isıcamlar', label: '4+16+4 Temperli Isıcam', thick: '24' },
+      { group: '24 mm Isıcamlar', label: '4+14+6 Akustik Isıcam', thick: '24' },
+      { group: '24 mm Isıcamlar', label: '6+12+6 Isıcam', thick: '24' },
+      { group: '20 mm Isıcamlar', label: '4+12+4 Isıcam', thick: '20' },
+      { group: '20 mm Isıcamlar', label: '4+12+4 Konfor Isıcam', thick: '20' },
+      { group: '20 mm Isıcamlar', label: '4+12+4 Sinerji Isıcam', thick: '20' },
+      { group: '28 mm Isıcamlar', label: '4+20+4 Isıcam', thick: '28' },
+      { group: '28 mm Isıcamlar', label: '4+20+4 Konfor Isıcam', thick: '28' },
+      { group: '28 mm Isıcamlar', label: '5+18+5 Isıcam', thick: '28' },
+      { group: '28 mm Isıcamlar', label: '6+16+6 Temperli Isıcam', thick: '28' },
+      { group: 'Üçlü Camlar (32–36 mm)', label: '4+10+4+10+4 Üçlü Isıcam (32 mm)', thick: '32' },
+      { group: 'Üçlü Camlar (32–36 mm)', label: '4+12+4+12+4 Üçlü Isıcam (36 mm)', thick: '36' },
+      { group: 'Lamine / Emniyet Camları', label: '33.1 Lamine (6 mm)', thick: '6' },
+      { group: 'Lamine / Emniyet Camları', label: '44.1 Lamine (8 mm)', thick: '8' },
+      { group: 'Lamine / Emniyet Camları', label: '33.1+14+4 Lamine Isıcam (24 mm)', thick: '24' },
+      { group: 'Lamine / Emniyet Camları', label: '44.1+12+4 Lamine Isıcam (24 mm)', thick: '24' },
+      { group: 'Tek Camlar (4–12 mm)', label: '4 mm Düz Cam', thick: '4' },
+      { group: 'Tek Camlar (4–12 mm)', label: '4 mm Buzlu / Desenli Cam', thick: '4' },
+      { group: 'Tek Camlar (4–12 mm)', label: '5 mm Düz Cam', thick: '5' },
+      { group: 'Tek Camlar (4–12 mm)', label: '6 mm Düz Cam', thick: '6' },
+      { group: 'Tek Camlar (4–12 mm)', label: '6 mm Temperli Cam', thick: '6' },
+      { group: 'Tek Camlar (4–12 mm)', label: '8 mm Temperli Cam', thick: '8' },
+      { group: 'Tek Camlar (4–12 mm)', label: '10 mm Temperli Cam', thick: '10' },
+      { group: 'Sandviç Panel / Lambiri', label: '20 mm Sandviç Panel', thick: '20' },
+      { group: 'Sandviç Panel / Lambiri', label: '24 mm Sandviç Panel', thick: '24' },
+      { group: 'Sandviç Panel / Lambiri', label: '28 mm Sandviç Panel', thick: '28' },
+    ];
+    const GLASS_PRESET_SET = new Set(GLASS_PRESETS.map(g => g.label.toLocaleLowerCase('tr-TR')));
+
+    function populateCamTipiSelect() {
+      const sel = els.inCamTipiSelect;
+      if (!sel) return;
+      const customList = camHistory.filter(c => !GLASS_PRESET_SET.has(String(c || '').toLocaleLowerCase('tr-TR')));
+      let html = '';
+      if (customList.length > 0) {
+        html += `<optgroup label="⭐ Kayıtlı Özel Camlarım">` +
+          customList.map(c => `<option value="${String(c).replace(/"/g, '&quot;')}">${c}</option>`).join('') +
+          `</optgroup>`;
+      }
+      const groups = [];
+      const grpMap = new Map();
+      GLASS_PRESETS.forEach(gp => {
+        if (!grpMap.has(gp.group)) { grpMap.set(gp.group, []); groups.push(gp.group); }
+        grpMap.get(gp.group).push(gp);
+      });
+      groups.forEach(gName => {
+        html += `<optgroup label="${gName}">` +
+          grpMap.get(gName).map(gp => `<option value="${gp.label.replace(/"/g, '&quot;')}">${gp.label}</option>`).join('') +
+          `</optgroup>`;
+      });
+      html += `<option value="__custom__">➕ Özel Cam Yaz...</option>`;
+      sel.innerHTML = html;
+    }
+
+    function syncCamSelectUI() {
+      const sel = els.inCamTipiSelect;
+      const inp = els.inCamTipi;
+      if (!sel || !inp) return;
+      populateCamTipiSelect();
+      const cur = (inp.value || '').trim();
+      if (!cur) {
+        inp.value = '4+16+4 Isıcam';
+        sel.value = '4+16+4 Isıcam';
+        inp.classList.add('hidden');
+        return;
+      }
+      const matchOpt = Array.from(sel.options).find(o => o.value !== '__custom__' && o.value.toLocaleLowerCase('tr-TR') === cur.toLocaleLowerCase('tr-TR'));
+      if (matchOpt) {
+        sel.value = matchOpt.value;
+        inp.classList.add('hidden');
+      } else {
+        sel.value = '__custom__';
+        inp.classList.remove('hidden');
+      }
+    }
+
     function updateCamDatalist() {
       if (!els.camTipiDatalist) return;
-      els.camTipiDatalist.innerHTML = camHistory.map(c => `<option value="${String(c).replace(/"/g, '&quot;')}"></option>`).join('');
+      const all = [...camHistory, ...GLASS_PRESETS.map(g => g.label)];
+      els.camTipiDatalist.innerHTML = Array.from(new Set(all)).map(c => `<option value="${String(c).replace(/"/g, '&quot;')}"></option>`).join('');
     }
     function loadCamHistory() {
       let stored = [];
@@ -6257,16 +6392,19 @@
       };
       stored.forEach(pushUnique);
       cutList.forEach(it => pushUnique(it.camTipi));
-      camHistory = merged.slice(0, 50);
+      camHistory = merged.slice(0, 60);
       updateCamDatalist();
+      syncCamSelectUI();
     }
     function saveCamType(val) {
       const t = String(val || '').trim();
-      if (!t) return;
+      if (!t || t === '__custom__') return;
       const low = t.toLocaleLowerCase('tr-TR');
-      camHistory = [t, ...camHistory.filter(c => String(c).toLocaleLowerCase('tr-TR') !== low)].slice(0, 50);
+      if (GLASS_PRESET_SET.has(low)) return;
+      camHistory = [t, ...camHistory.filter(c => String(c).toLocaleLowerCase('tr-TR') !== low)].slice(0, 60);
       try { localStorage.setItem(CAM_HISTORY_KEY, JSON.stringify(camHistory)); } catch (e) {}
       updateCamDatalist();
+      syncCamSelectUI();
     }
     function loadTopluResimOpts() {
       try {
@@ -6323,11 +6461,9 @@
 
       els.listCount.textContent = (activeCustomerFilter || isNewCustomerMode) ? `${viewList.length} / ${cutList.length} kalem` : `${cutList.length} kalem`;
       if (viewList.length === 0) {
-        els.kesimTheadCustomer.classList.add('hidden');
-        els.kesimTheadPoz.classList.remove('hidden');
         els.cutListBody.innerHTML = isNewCustomerMode
-          ? '<tr><td colspan="17" class="py-6 text-center text-blue-600 font-medium">Yeni müşteri için temiz sayfa açıldı. Yukarıdan müşteri adı ve ölçü girip "Kesim Listesine Ekle" butonuna basın.</td></tr>'
-          : '<tr><td colspan="17" class="py-6 text-center text-slate-400">Henüz kalem eklenmedi. Yukarıdan ölçü girip "Kesim Listesine Ekle" butonuna basın.</td></tr>';
+          ? '<div class="col-span-full py-6 text-center text-blue-600 font-medium text-xs border border-dashed border-blue-200 rounded-xl bg-blue-50/30">Yeni müşteri için temiz sayfa açıldı. Yukarıdan müşteri adı ve ölçü girip "KAYDET (Kesim Listesine Ekle)" butonuna basın.</div>'
+          : '<div class="col-span-full py-6 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl">Henüz kalem eklenmedi. Yukarıdan ölçü girip "KAYDET (Kesim Listesine Ekle)" butonuna basın.</div>';
         els.sumKasaMt.textContent = '0.00 mt';
         els.sumKanatMt.textContent = '0.00 mt';
         els.sumOrtMt.textContent = '0.00 mt';
@@ -6405,34 +6541,54 @@
           const costStr = total > 0 ? total.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺' : '—';
           const calcRes = item.state ? calculateForState(item.state) : null;
           const pDetails = (item.profileDetails && item.profileDetails.length) ? item.profileDetails : (calcRes && calcRes.profileDetails ? calcRes.profileDetails : []);
-          const noktaHtml = pDetails.length ? `<div class="mt-1 pt-1 border-t border-slate-100 flex flex-wrap gap-1">${pDetails.map(d => `<span class="inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-900 border border-indigo-200 text-[10px] font-semibold" title="${(d.desc || '').replace(/"/g, '&quot;')}">${d.role}: <strong>${d.code}</strong>${d.mm ? ` (${d.mm}mm)` : ''}${d.kgm ? ` · ${d.kgm}kg/m` : ''}</span>`).join('')}</div>` : '';
+          const itemSysKey = getItemSeriesKey(item);
+          const itemSysInfo = typeof getProfileSystemPreset === 'function' ? getProfileSystemPreset(itemSysKey) : null;
+          const itemSysLabel = (itemSysInfo && itemSysInfo.label) || itemSysKey;
+          const isKompItem = isKompenSeries(itemSysKey);
+          const noktaHtml = (!isKompItem && pDetails.length) ? `<div class="pt-2 border-t border-slate-100 flex flex-wrap gap-1">${pDetails.map(d => `<span class="inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-900 border border-indigo-200 text-[10px] font-semibold" title="${(d.desc || '').replace(/"/g, '&quot;')}">${d.role}: <strong>${d.code}</strong>${d.mm ? ` (${d.mm}mm)` : ''}${d.kgm ? ` · ${d.kgm}kg/m` : ''}</span>`).join('')}</div>` : '';
+          const kasaCut = item.kasaText || (calcRes ? calcRes.kasaText : '—');
+          const etekTxt = item.etekText || (calcRes ? calcRes.etekText : '—');
+          const aciTxt = item.kesimAcilari || (calcRes ? calcRes.kesimAcilari : 'Kasa: 45°');
           return `
-          <tr class="hover:bg-slate-50 align-middle">
-            <td class="py-1.5 px-2">
-              <svg data-thumb-id="${item.id}" data-poz-card-id="${item.id}" viewBox="0 0 600 460" class="print-svg-lg bg-slate-50 border border-slate-200 rounded p-0.5 cursor-pointer hover:ring-2 hover:ring-indigo-400" title="Poz çizimini ve detayını büyüt"></svg>
-            </td>
-            <td class="py-2 px-3 font-medium text-slate-700">${item.musteri ? `<button data-filter-cust="${item.musteri.replace(/"/g, '&quot;')}" type="button" class="text-blue-700 hover:underline font-semibold text-left">${item.musteri}</button>` : '—'}</td>
-            <td class="py-2 px-3 font-semibold text-slate-900">${item.poz}<div class="text-[10px] font-normal text-slate-400 whitespace-nowrap">${formatDateTimeTR(item.updatedAt || item.createdAt)}</div></td>
-            <td class="py-2 px-3 text-slate-700">${item.renk}</td>
-            <td class="py-2 px-3 text-slate-700">${item.camTipi || '—'}</td>
-            <td class="py-2 px-3">${item.tip}</td>
-            <td class="py-2 px-3 text-right font-medium">${item.en} × ${item.boy}</td>
-            <td class="py-2 px-3 text-right font-semibold text-slate-800 whitespace-nowrap">${item.kasaText || (item.state ? calculateForState(item.state).kasaText : '—')}</td>
-            <td class="py-2 px-3 text-right font-semibold">${item.adet}</td>
-            <td class="py-2 px-3 text-right">${item.ortakayitText}</td>
-            <td class="py-2 px-3 text-right font-medium text-amber-800">${item.etekText || (item.state ? calculateForState(item.state).etekText : '—')}</td>
-            <td class="py-2 px-3 text-right font-semibold text-blue-700">${item.kanatText}</td>
-            <td class="py-2 px-3 text-right font-semibold text-emerald-700">${item.acamText}</td>
-            <td class="py-2 px-3 text-right">${item.scamText}</td>
-            <td class="py-2 px-3 text-slate-600">${item.detailSummary}${noktaHtml}</td>
-            <td class="py-2 px-3 text-slate-700 font-medium">${item.kesimAcilari || (item.state ? calculateForState(item.state).kesimAcilari : 'Kasa: 45°')}</td>
-            <td class="no-print py-2 px-3 text-center space-x-1.5 whitespace-nowrap">
-              <button data-poz-card-id="${item.id}" type="button" class="text-indigo-600 hover:underline font-semibold">Çizim/Detay</button>
-              <button data-print-poz-id="${item.id}" type="button" class="text-emerald-700 hover:underline font-semibold">Yazdır</button>
-              <button data-edit-id="${item.id}" type="button" class="text-amber-700 hover:underline font-semibold">Düzenle</button>
-              <button data-del-id="${item.id}" type="button" class="text-red-600 hover:underline font-medium">Sil</button>
-            </td>
-          </tr>
+          <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden flex flex-col">
+            <div class="bg-slate-50 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-xs font-extrabold">${item.poz}</span>
+                ${item.musteri ? `<button data-filter-cust="${item.musteri.replace(/"/g, '&quot;')}" type="button" class="text-blue-700 hover:underline font-bold text-xs truncate">${item.musteri}</button>` : '<span class="text-xs text-slate-400">Müşteri Yok</span>'}
+                <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 text-[11px] font-bold">${item.adet} Adet</span>
+              </div>
+              <div class="text-[10px] text-slate-400">${formatDateTimeTR(item.updatedAt || item.createdAt)}</div>
+            </div>
+            <div class="p-3 grid grid-cols-1 sm:grid-cols-12 gap-3 items-start text-xs">
+              <div class="sm:col-span-4 flex justify-center">
+                <svg data-thumb-id="${item.id}" data-poz-card-id="${item.id}" viewBox="0 0 600 460" class="w-full max-w-[180px] bg-slate-50 border border-slate-200 rounded-lg p-1 cursor-pointer hover:ring-2 hover:ring-indigo-400" title="Poz çizimini ve detayını büyüt"></svg>
+              </div>
+              <div class="sm:col-span-8 space-y-1.5">
+                <div class="grid grid-cols-2 gap-x-3 gap-y-1">
+                  <div class="text-slate-500">Profil Sistemi:</div><div class="font-semibold text-indigo-900 truncate" title="${itemSysLabel}">${itemSysLabel}</div>
+                  <div class="text-slate-500">Profil Rengi:</div><div class="font-medium text-slate-800">${item.renk}</div>
+                  <div class="text-slate-500">Cam Tipi:</div><div class="font-medium text-slate-800">${item.camTipi || '—'}</div>
+                  <div class="text-slate-500">Yapı / Tip:</div><div class="font-medium text-slate-800">${item.tip}</div>
+                  <div class="text-slate-500">Kasa (En × Boy):</div><div class="font-bold text-slate-900">${item.en} × ${item.boy} mm</div>
+                  <div class="text-slate-500">Kasa Kesim:</div><div class="font-semibold text-slate-800">${kasaCut}</div>
+                  <div class="text-slate-500">Ortakayıt:</div><div class="font-medium text-slate-800">${item.ortakayitText || '—'}</div>
+                  ${!isKompItem ? `<div class="text-slate-500">Etek Profili:</div><div class="font-medium text-amber-800">${etekTxt}</div>` : ''}
+                  <div class="text-slate-500">Kanat / Kapı:</div><div class="font-semibold text-blue-700">${item.kanatText || '—'}</div>
+                  <div class="text-slate-500">Açılır Cam:</div><div class="font-semibold text-emerald-700">${item.acamText || '—'}</div>
+                  <div class="text-slate-500">Sabit Cam:</div><div class="font-medium text-slate-700">${item.scamText || '—'}</div>
+                  <div class="text-slate-500">Kesim Açıları:</div><div class="font-medium text-slate-700">${aciTxt}</div>
+                </div>
+                <div class="pt-1 border-t border-slate-100 text-[11px] text-slate-600"><span class="font-semibold text-slate-700">Detay:</span> ${item.detailSummary || '—'}</div>
+                ${noktaHtml}
+              </div>
+            </div>
+            <div class="no-print bg-slate-50 border-t border-slate-200 px-3 py-2 flex flex-wrap items-center justify-end gap-2 text-xs">
+              <button data-poz-card-id="${item.id}" type="button" class="px-2.5 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold">Çizim/Detay</button>
+              <button data-print-poz-id="${item.id}" type="button" class="px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold">Yazdır</button>
+              <button data-edit-id="${item.id}" type="button" class="px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold">Düzenle</button>
+              <button data-del-id="${item.id}" type="button" class="px-2.5 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-red-600 font-semibold">Sil</button>
+            </div>
+          </div>
         `;
         }).join('');
   
@@ -6723,7 +6879,7 @@
             ${item.imalatNotu ? `<div class="text-indigo-800 font-medium"><strong>Not:</strong> ${item.imalatNotu}</div>` : ''}
           </div>
           ${(() => {
-            if (String((item.state && item.state.profilSerisi) || '').startsWith('kompen_')) return '';
+            if (isKompenSeries(getItemSeriesKey(item))) return '';
             const pDetRaw = (calcRes && calcRes.profileDetails && calcRes.profileDetails.length) ? calcRes.profileDetails : (item.profileDetails || []);
             const hasCustom = pDetRaw.some(d => !d.code || d.code === 'CUSTOM' || d.code === '—');
             const pDet = (hasCustom && item.state) ? (calculateForState(item.state).profileDetails || pDetRaw) : pDetRaw;
@@ -7080,7 +7236,7 @@
       viewList.forEach(item => {
         const adet = Math.max(1, Number(item.adet) || 1);
         const st = item.state || {};
-        const sysKey = st.profilSerisi || 'rwt55';
+        const sysKey = getItemSeriesKey(item);
         const sysInfo = typeof getProfileSystemPreset === 'function' ? getProfileSystemPreset(sysKey) : null;
         const sysLabel = (sysInfo && sysInfo.label) || sysKey;
         const res = item.state ? calculateForState(item.state) : null;
@@ -7295,7 +7451,7 @@
         qty: Math.ceil(t.ends45 / 2)
       })).filter(t => t.qty > 0).sort((a, b) => a.sysLabel.localeCompare(b.sysLabel) || a.cleatCode.localeCompare(b.cleatCode));
 
-      const hasAnyAluminum = viewList.some(it => !String((it.state && it.state.profilSerisi) || '').startsWith('kompen_'));
+      const hasAnyAluminum = viewList.some(it => !isKompenSeries(getItemSeriesKey(it)));
       const optTakozSecEl = document.getElementById('optTakozSection');
       if (optTakozSecEl) optTakozSecEl.classList.toggle('hidden', !hasAnyAluminum);
       const sumTakoz = takozRows.reduce((s, t) => s + t.qty, 0);
@@ -7529,7 +7685,7 @@
         <div class="bg-white rounded border border-slate-200 px-2.5 py-1.5 sm:col-span-2"><strong>Detay / Açılım:</strong> ${item.detailSummary || '—'}</div>
         <div class="bg-white rounded border border-slate-200 px-2.5 py-1.5 sm:col-span-2"><strong>Kesim Açıları:</strong> ${item.kesimAcilari || '—'}</div>
         ${(() => {
-          if (String((item.state && item.state.profilSerisi) || '').startsWith('kompen_')) return '';
+          if (isKompenSeries(getItemSeriesKey(item))) return '';
           const pDet = (item.profileDetails && item.profileDetails.length) ? item.profileDetails : (res && res.profileDetails ? res.profileDetails : []);
           if (!pDet.length) return '';
           return `<div class="bg-indigo-50/70 rounded border border-indigo-200 px-2.5 py-1.5 sm:col-span-2"><div class="font-bold text-indigo-900 mb-1">Nokta Detayları (Katalog Profilleri):</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1">${pDet.map(d => `<div class="bg-white rounded border border-indigo-100 px-2 py-1 text-[11px]"><strong class="text-indigo-800">${d.role}:</strong> <span class="font-bold">${d.code}</span>${d.mm ? ` · ${d.mm} mm` : ''}${d.outer ? ` (Dış ${d.outer} mm)` : ''}${d.kgm ? ` · ${d.kgm} kg/m` : ''}${d.desc ? `<div class="text-[10px] text-slate-500">${d.desc}</div>` : ''}</div>`).join('')}</div></div>`;
@@ -8825,11 +8981,47 @@
         if (activeCustomerFilter) deleteCustomerWithConfirm(activeCustomerFilter);
       });
     }
+    if (els.inCamTipiSelect) {
+      els.inCamTipiSelect.addEventListener('change', () => {
+        const val = els.inCamTipiSelect.value;
+        if (val === '__custom__') {
+          if (els.inCamTipi) {
+            els.inCamTipi.classList.remove('hidden');
+            if (GLASS_PRESET_SET.has((els.inCamTipi.value || '').trim().toLocaleLowerCase('tr-TR'))) {
+              els.inCamTipi.value = '';
+            }
+            els.inCamTipi.focus();
+          }
+        } else {
+          if (els.inCamTipi) {
+            els.inCamTipi.value = val;
+            els.inCamTipi.classList.add('hidden');
+          }
+          const preset = GLASS_PRESETS.find(g => g.label === val);
+          if (preset && els.inCamKalinlik) {
+            els.inCamKalinlik.value = preset.thick;
+          }
+        }
+        updateUI();
+      });
+    }
+    if (els.inCamTipi) {
+      const onCustomCamCommit = () => {
+        const v = (els.inCamTipi.value || '').trim();
+        if (v) saveCamType(v);
+        updateUI();
+      };
+      els.inCamTipi.addEventListener('change', onCustomCamCommit);
+    }
     if (els.inCamKalinlik) {
       els.inCamKalinlik.addEventListener('change', () => {
         const g = els.inCamKalinlik.value;
-        if (!els.inCamTipi.value.trim()) {
-          els.inCamTipi.value = Number(g) <= 8 ? `${g} mm Tek Cam` : `${g} mm Isıcam`;
+        const cur = (els.inCamTipi.value || '').trim();
+        const curPreset = GLASS_PRESETS.find(gp => gp.label.toLocaleLowerCase('tr-TR') === cur.toLocaleLowerCase('tr-TR'));
+        if (!cur || (curPreset && curPreset.thick !== g)) {
+          const defForThick = GLASS_PRESETS.find(gp => gp.thick === g);
+          els.inCamTipi.value = defForThick ? defForThick.label : (Number(g) <= 12 ? `${g} mm Düz Cam` : `${g} mm Isıcam`);
+          syncCamSelectUI();
         }
         updateUI();
       });
@@ -9320,16 +9512,33 @@
     }
 
     function startNewPoz() {
+      const curMusteri = (els.inMusteri ? els.inMusteri.value.trim() : '') || activeCustomerFilter || '';
+      const curRenk = els.inRenk ? els.inRenk.value : 'eloksal_mat';
+      const curRenkOzel = els.inRenkOzel ? els.inRenkOzel.value : '';
+      const curRenkHex = els.inRenkHex ? els.inRenkHex.value : '#94a3b8';
+      const curCamTipi = els.inCamTipi ? els.inCamTipi.value : '4+16+4 Isıcam';
+      const curCamKal = els.inCamKalinlik ? els.inCamKalinlik.value : '24';
+      let autoSavedPoz = '';
+      if (curMusteri) {
+        if (els.inMusteri && !els.inMusteri.value.trim()) els.inMusteri.value = curMusteri;
+        const preRes = calculate();
+        if (preRes && preRes.valid && typeof saveCurrentFormToCutList === 'function') {
+          autoSavedPoz = saveCurrentFormToCutList(true) || '';
+        }
+      }
       setPageView('editor');
       pushHistory();
       setEditMode(null);
       const nextPoz = getNextPozNumber();
       els.inPoz.value = nextPoz;
-      els.inMusteri.value = activeCustomerFilter || '';
+      els.inMusteri.value = curMusteri;
       els.inAdet.value = 1;
-      els.inRenk.value = 'eloksal_mat';
-      els.inRenkOzel.value = '';
-      els.inCamTipi.value = '';
+      if (els.inRenk) els.inRenk.value = curRenk;
+      if (els.inRenkOzel) els.inRenkOzel.value = curRenkOzel;
+      if (els.inRenkHex) els.inRenkHex.value = curRenkHex;
+      if (els.inCamTipi) els.inCamTipi.value = curCamTipi;
+      if (els.inCamKalinlik) els.inCamKalinlik.value = curCamKal;
+      if (typeof syncCamSelectUI === 'function') syncCamSelectUI();
       els.inEn.value = '';
       els.inBoy.value = '';
       dikeySteps = [];
@@ -9358,7 +9567,7 @@
           els.inEn.focus();
         }
       }, 150);
-      showToast(`Yeni poz (${nextPoz}) temiz sayfa ile açıldı.`);
+      showToast(autoSavedPoz ? `${autoSavedPoz} otomatik kaydedildi. Yeni poz (${nextPoz}) açıldı.` : `Yeni poz (${nextPoz}) açıldı.`);
     }
 
     function startNewCustomer() {
@@ -10643,17 +10852,18 @@
       showToast('Tüm bölmeler Sabit Cam olarak sıfırlandı.');
     });
 
-    if (els.cadSaveBtn) els.cadSaveBtn.addEventListener('click', () => els.addRowBtn.click());
-    els.addRowBtn.addEventListener('click', () => {
+    function saveCurrentFormToCutList(silent = false) {
       if (!els.inMusteri || !els.inMusteri.value.trim()) {
-        showToast('Lütfen önce Müşteri / Proje Adı girin.');
-        if (els.inMusteri) els.inMusteri.focus();
-        return;
+        if (!silent) {
+          showToast('Lütfen önce Müşteri / Proje Adı girin.');
+          if (els.inMusteri) els.inMusteri.focus();
+        }
+        return null;
       }
       const res = calculate();
       if (!res.valid) {
-        showToast('Lütfen önce Kasa Eni ve Kasa Boyu girin.');
-        return;
+        if (!silent) showToast('Lütfen önce Kasa Eni ve Kasa Boyu girin.');
+        return null;
       }
       const state = getCurrentState();
       const renk = getSelectedColor().label;
@@ -10690,8 +10900,8 @@
           renderCutList();
           setEditMode(null);
           els.inPoz.value = getNextPozNumber();
-          showToast(`${poz} güncellendi ve kaydedildi.`);
-          return;
+          if (!silent) showToast(`${poz} güncellendi ve kaydedildi.`);
+          return poz;
         }
       }
       const createdId = nextId++;
@@ -10703,12 +10913,18 @@
           newCustomerSessionIds.clear();
           setActiveCustomerFilter(state.musteri);
         }
+      } else if (!activeCustomerFilter && state.musteri) {
+        setActiveCustomerFilter(state.musteri);
       }
       saveCutList();
       renderCutList();
       els.inPoz.value = getNextPozNumber();
-      showToast(`${poz} kesim listesine eklendi ve kaydedildi.`);
-    });
+      if (!silent) showToast(`${poz} kesim listesine eklendi ve kaydedildi.`);
+      return poz;
+    }
+
+    if (els.cadSaveBtn) els.cadSaveBtn.addEventListener('click', () => els.addRowBtn.click());
+    els.addRowBtn.addEventListener('click', () => saveCurrentFormToCutList(false));
 
     els.cutListBody.addEventListener('click', (e) => {
       const filterCustBtn = e.target.closest('[data-filter-cust]');
