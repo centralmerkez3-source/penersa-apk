@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, viewport-fit=cover" />
-  <title>PENERSA B20 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
+  <title>PENERSA B26 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
         body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -630,6 +630,23 @@
       border-color: rgba(245, 158, 11, 0.48);
     }
 
+  
+    /* PEN94: Siparişler bölümü göster/gizle ve ayrı yazdırma */
+    .pen90-siparis-hidden { display: none !important; }
+    @media print {
+      body[data-siparis-print-only="profil"] [data-siparis-sec]:not([data-siparis-sec="profil"]),
+      body[data-siparis-print-only="ek"] [data-siparis-sec]:not([data-siparis-sec="ek"]),
+      body[data-siparis-print-only="takoz"] [data-siparis-sec]:not([data-siparis-sec="takoz"]),
+      body[data-siparis-print-only="aksesuar"] [data-siparis-sec]:not([data-siparis-sec="aksesuar"]) {
+        display: none !important;
+      }
+      body[data-siparis-print-only="profil"] [data-siparis-sec="profil"].pen90-siparis-hidden,
+      body[data-siparis-print-only="ek"] [data-siparis-sec="ek"].pen90-siparis-hidden,
+      body[data-siparis-print-only="takoz"] [data-siparis-sec="takoz"].pen90-siparis-hidden,
+      body[data-siparis-print-only="aksesuar"] [data-siparis-sec="aksesuar"].pen90-siparis-hidden {
+        display: block !important;
+      }
+    }
   </style>
 
   <style id="pen02WinLauncherCss">
@@ -1128,7 +1145,7 @@
     }
   </style>
 
-  <script>window.APP_VERSION = "B20";</script>
+  <script>window.APP_VERSION = "B26";</script>
 
   <!-- B11: 6.1" Android Telefon Arayüz İyileştirmeleri -->
   <style id="b01MobileEnhanceCss">
@@ -1991,6 +2008,70 @@
     }
   </style>
 
+
+<script>
+  window.__PEN94_MB__ = {
+      STD_DEPTH: 75,
+      stdWidth(cols) {
+        const c = Math.max(1, Math.round(Number(cols) || 1));
+        return c === 1 ? 200 : (180 * c + 15);
+      },
+      stdHeight(rows) {
+        const r = Math.max(1, Math.round(Number(rows) || 1));
+        return 260 * r + 10;
+      },
+      estimateFrameDepth(sysKey, pObj) {
+        const s = String(sysKey || '').toLowerCase();
+        if (s.includes('rw55') || s.includes('rd55') || s.includes('55')) return 55;
+        if (s.includes('c60') || s.includes('60')) return 60;
+        if (s.includes('800') || s.includes('80') || s.includes('81') || s.includes('85')) return 80;
+        if (s.includes('700') || s.includes('70') || s.includes('900') || s.includes('kom')) return 70;
+        if (pObj && Number(pObj.kasa) >= 50 && Number(pObj.kasa) <= 100) return Number(pObj.kasa);
+        return 70;
+      },
+      computeMailbox(mbRaw, availW, availH, frameDepth) {
+        const cols = Math.max(1, Math.min(10, Math.round(Number(mbRaw && mbRaw.cols) || 1)));
+        const rows = Math.max(1, Math.min(20, Math.round(Number(mbRaw && mbRaw.rows) || 1)));
+        const count = cols * rows;
+        const mode = (mbRaw && mbRaw.mode === 'custom') ? 'custom' : 'std';
+        const stdW = this.stdWidth(cols);
+        const stdH = this.stdHeight(rows);
+        const mbWmm = (mode === 'custom' && Number(mbRaw.customW) > 0) ? Math.round(Number(mbRaw.customW)) : stdW;
+        const mbHmm = (mode === 'custom' && Number(mbRaw.customH) > 0) ? Math.round(Number(mbRaw.customH)) : stdH;
+        const mbDmm = (mode === 'custom' && Number(mbRaw.customD) > 0) ? Math.round(Number(mbRaw.customD)) : this.STD_DEPTH;
+        const aW = Math.max(0, Math.round(Number(availW) || 0));
+        const aH = Math.max(0, Math.round(Number(availH) || 0));
+        const diffW = aW - mbWmm;
+        const diffH = aH - mbHmm;
+        const fits = diffW >= 0 && diffH >= 0;
+        const fD = Number(frameDepth) || 70;
+        const depthWarn = mbDmm > fD;
+        const depthProtrusion = depthWarn ? Math.round(mbDmm - fD) : 0;
+        return {
+          cols, rows, count, mode,
+          wMm: aW, hMm: aH,
+          mbWmm, mbHmm, mbDmm,
+          customW: mbRaw && Number(mbRaw.customW) > 0 ? Math.round(Number(mbRaw.customW)) : stdW,
+          customH: mbRaw && Number(mbRaw.customH) > 0 ? Math.round(Number(mbRaw.customH)) : stdH,
+          customD: mbRaw && Number(mbRaw.customD) > 0 ? Math.round(Number(mbRaw.customD)) : this.STD_DEPTH,
+          diffW, diffH, fits, frameDepth: fD, depthWarn, depthProtrusion
+        };
+      },
+      findAlternatives(total, availW, availH, curCols, curRows) {
+        const out = [];
+        for (let c = 1; c <= 8; c++) {
+          if (total % c !== 0) continue;
+          const r = total / c;
+          if (r < 1 || r > 12) continue;
+          if (c === curCols && r === curRows) continue;
+          const w = this.stdWidth(c);
+          const h = this.stdHeight(r);
+          if (w <= availW && h <= availH) out.push({ cols: c, rows: r, w, h });
+        }
+        return out;
+      }
+    };
+</script>
 </head>
 <body data-mobile-view="form" class="y09d-dash-mode bg-emerald-50/40 text-slate-800 min-h-screen">
   <div id="mainAppContainer" class="poz-print-hide max-w-7xl mx-auto p-3 sm:p-5 space-y-4">
@@ -3932,6 +4013,17 @@
                     <option value="ral_6005">RAL 6005 (Yosun Yeşili)</option>
                   </optgroup>
                   <option value="custom">Özel RAL / Eloksal Kodu...</option>
+                                  <optgroup label="Kompen Lamine Renkler">
+                    <option value="kompen_antratice_grey">Antrasit Gri — Antratice Grey</option>
+                    <option value="kompen_rustic_oak_1">Koyu Meşe — Rustic Oak 1</option>
+                    <option value="kompen_sherwood_g">Altın Meşe — Sherwood G</option>
+                    <option value="kompen_regency_a">Maun — Regency A</option>
+                    <option value="kompen_light_oak">Tabii Meşe — Light Oak</option>
+                    <option value="kompen_shogun_ad">Ceviz — Shogun Ad</option>
+                    <option value="kompen_dark_oak_fl_f1">Bataklık Meşe — Dark Oal FL-F1</option>
+                    <option value="kompen_black_brown">Füme — Black Brown</option>
+                    <option value="kompen_walnut_v">Fındık — Walnut V</option>
+                  </optgroup>
                 </select>
               </div>
             </label>
@@ -5551,8 +5643,38 @@
           </div>
         </div>
 
+        <!-- PEN94: Bölüm Göster/Gizle ve Ayrı Ayrı Yazdırma Çubuğu -->
+        <div id="pen90SiparisFilterBar" class="no-print flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-amber-950 mr-1">Göster / Gizle:</span>
+            <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-white border border-slate-300 cursor-pointer select-none font-semibold text-slate-800 hover:bg-slate-50">
+              <input type="checkbox" data-siparis-toggle="profil" checked class="rounded accent-slate-800" />
+              <span>1. Profil</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-white border border-emerald-300 cursor-pointer select-none font-semibold text-emerald-900 hover:bg-emerald-50">
+              <input type="checkbox" data-siparis-toggle="ek" checked class="rounded accent-emerald-700" />
+              <span>+ Ek Sipariş</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-white border border-amber-300 cursor-pointer select-none font-semibold text-amber-900 hover:bg-amber-50">
+              <input type="checkbox" data-siparis-toggle="takoz" checked class="rounded accent-amber-700" />
+              <span>2. Köşe Takozu</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-white border border-purple-300 cursor-pointer select-none font-semibold text-purple-900 hover:bg-purple-50">
+              <input type="checkbox" data-siparis-toggle="aksesuar" checked class="rounded accent-purple-700" />
+              <span>3. Aksesuar / İspanyolet</span>
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-bold text-amber-950 mr-0.5">Tek Tık Yazdır:</span>
+            <button type="button" data-siparis-print-sec="profil" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-white font-bold text-[11px] transition">🖨 Profil</button>
+            <button type="button" data-siparis-print-sec="ek" class="px-2.5 py-1 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-[11px] transition">🖨 Ek Sipariş</button>
+            <button type="button" data-siparis-print-sec="takoz" class="px-2.5 py-1 rounded-md bg-amber-700 hover:bg-amber-600 text-white font-bold text-[11px] transition">🖨 Takoz</button>
+            <button type="button" data-siparis-print-sec="aksesuar" class="px-2.5 py-1 rounded-md bg-purple-800 hover:bg-purple-700 text-white font-bold text-[11px] transition">🖨 Aksesuar</button>
+          </div>
+        </div>
+
         <!-- 1. Profil Sipariş Listesi -->
-        <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+        <div data-siparis-sec="profil" class="border border-slate-200 rounded-xl overflow-hidden bg-white">
           <div class="bg-slate-800 text-white px-3 py-2 text-xs font-bold flex items-center justify-between">
             <span>1. PROFİL SİPARİŞ LİSTESİ (6 METRE BOY HESABI)</span>
             <span id="optOrderMeta" class="text-slate-300 font-normal"></span>
@@ -5593,7 +5715,7 @@
         </div>
 
         <!-- PEN06: Ek Sipariş Satırları (Tedarikçiye gönderilecek manuel notlar) -->
-        <div id="pen03ExtraOrderWrap" class="border border-emerald-200 rounded-xl overflow-hidden bg-white">
+        <div id="pen03ExtraOrderWrap" data-siparis-sec="ek" class="border border-emerald-200 rounded-xl overflow-hidden bg-white">
           <div class="bg-emerald-800 text-white px-3 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
             <span>+ EK SİPARİŞ SATIRLARI (Aklınızdaki Ek Malzemeler)</span>
             <button type="button" id="pen03AddExtraOrderRowBtn" class="no-print px-2.5 py-1 rounded-md bg-white text-emerald-900 hover:bg-emerald-50 text-[11px] font-extrabold shadow-sm">+ Ek satır ekle</button>
@@ -5618,7 +5740,7 @@
         </div>
 
         <!-- 2. Alüminyum 45° Köşe Takozları Sipariş Listesi -->
-        <div id="optTakozSection" class="border border-amber-200 rounded-xl overflow-hidden bg-white">
+        <div id="optTakozSection" data-siparis-sec="takoz" class="border border-amber-200 rounded-xl overflow-hidden bg-white">
           <div class="bg-amber-800 text-white px-3 py-2 text-xs font-bold flex items-center justify-between">
             <span>2. ALÜMİNYUM 45° KÖŞE TAKOZLARI SİPARİŞ LİSTESİ (KATALOG EŞLEŞTİRMELİ)</span>
             <span id="optTakozMeta" class="text-amber-200 font-normal">0 adet</span>
@@ -5649,7 +5771,7 @@
         </div>
 
         <!-- 3. Aksesuar, Bağlantı ve İspanyolet Sipariş Listesi (Maliyete Dahil) -->
-        <div id="optAksSection" class="border border-purple-200 rounded-xl overflow-hidden bg-white">
+        <div id="optAksSection" data-siparis-sec="aksesuar" class="border border-purple-200 rounded-xl overflow-hidden bg-white">
           <div class="bg-purple-900 text-white px-3 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
             <span>3. AKSESUAR, BAĞLANTI VE İSPANYOLET SİPARİŞ LİSTESİ (MALİYETE DAHİL)</span>
             <div class="flex items-center gap-2">
@@ -7219,6 +7341,15 @@
     };
 
     const PROFILE_COLORS = {
+      kompen_antratice_grey: { label: 'Antrasit Gri (Antratice Grey)', hex: '#3b4046', stroke: '#181b1f', dark: true },
+      kompen_rustic_oak_1: { label: 'Koyu Meşe (Rustic Oak 1)', hex: '#5a3d28', stroke: '#2e1d11', dark: true },
+      kompen_sherwood_g: { label: 'Altın Meşe (Sherwood G)', hex: '#b4763c', stroke: '#5c3317', dark: true },
+      kompen_regency_a: { label: 'Maun (Regency A)', hex: '#6b2d26', stroke: '#3b1511', dark: true },
+      kompen_light_oak: { label: 'Tabii Meşe (Light Oak)', hex: '#c69c6d', stroke: '#755432', dark: false },
+      kompen_shogun_ad: { label: 'Ceviz (Shogun Ad)', hex: '#4e3222', stroke: '#27170e', dark: true },
+      kompen_dark_oak_fl_f1: { label: 'Bataklık Meşe (Dark Oal FL-F1)', hex: '#3c322b', stroke: '#1b1612', dark: true },
+      kompen_black_brown: { label: 'Füme (Black Brown)', hex: '#2b2623', stroke: '#100e0d', dark: true },
+      kompen_walnut_v: { label: 'Fındık (Walnut V)', hex: '#7c4d2b', stroke: '#422512', dark: true },
       pvc_beyaz: { label: 'Beyaz (PVC)', hex: '#f8fafc', stroke: '#475569', dark: false },
       pvc_antrasit: { label: 'Antrasit Gri (PVC)', hex: '#374151', stroke: '#111827', dark: true },
       pvc_altin_mese: { label: 'Altın Meşe (PVC)', hex: '#b4763c', stroke: '#5c3317', dark: true },
@@ -7371,7 +7502,21 @@
       cift_sol: 'Çift Açılım (Sola)',
       cift_sag: 'Çift Açılım (Sağa)',
       vasistas: 'Vasistas Açılım',
+      ceksur_sol: 'Çek-Sür (VW Sürme · Sola)',
+      ceksur_sag: 'Çek-Sür (VW Sürme · Sağa)',
     };
+
+    function countCekSurSashes(calc) {
+      let n = 0;
+      ((calc && calc.cells) || []).forEach(cl => {
+        if ((cl.mode === 'kanat' || cl.mode === 'kapi') && (cl.openStyle === 'ceksur_sol' || cl.openStyle === 'ceksur_sag')) n += 1;
+        ((cl.subCells) || []).forEach(sb => {
+          if ((sb.mode === 'kanat' || sb.mode === 'kapi') && (sb.openStyle === 'ceksur_sol' || sb.openStyle === 'ceksur_sag')) n += 1;
+        });
+      });
+      return n;
+    }
+
 
     const DOUBLE_OPEN_STYLES = {
       cift_tek: 'Tek Açılım (İki Kanat)',
@@ -8716,6 +8861,25 @@
       </svg>`;
     }
     function getSeriesKasaByType(sysKey, kasaType) {
+      const sk = String(sysKey || '').toLowerCase();
+      if (sk.includes('kompen')) {
+        const sp = (typeof SYSTEM_PRESETS !== 'undefined' && SYSTEM_PRESETS[sysKey]) || null;
+        if (kasaType === 't_kasa') {
+          const code = (sp && sp.ortakayitCode && sp.ortakayitCode !== 'CUSTOM') ? sp.ortakayitCode : 'Kom 903';
+          const prof = getCatalogProfileAny(code);
+          return prof ? { ...prof, code, kasaType: 't_kasa' } : { code, mm: 42, kgm: 1.29, desc: 'KOMPEN Ortakayıt (T)', kasaType: 't_kasa' };
+        }
+        if (kasaType === 'z_kasa') {
+          const code = (sp && sp.kanatCode && sp.kanatCode !== 'CUSTOM') ? sp.kanatCode : 'Kom 902';
+          const prof = getCatalogProfileAny(code);
+          return prof ? { ...prof, code, kasaType: 'z_kasa' } : { code, mm: 62, kgm: 1.33, desc: 'KOMPEN Kanat (Z)', kasaType: 'z_kasa' };
+        }
+        if (kasaType === 'standart') {
+          const code = (sp && sp.kasaCode && sp.kasaCode !== 'CUSTOM') ? sp.kasaCode : 'Kom 901';
+          const prof = getCatalogProfileAny(code);
+          return prof ? { ...prof, code, kasaType: 'standart' } : { code, mm: 42, kgm: 1.13, desc: 'KOMPEN Kasa', kasaType: 'standart' };
+        }
+      }
       const cat = RW55_CATALOG.kasa || {};
       const entries = Object.entries(cat);
       const exact = entries.find(([, v]) => profileMatchesSys(v, sysKey) && (v.kasaType || 'standart') === kasaType);
@@ -10084,7 +10248,7 @@
     setInterval(updateHeaderClock, 1000);
 
     function formatKasaCutText(cutPieces) {
-      const kasaPieces = (cutPieces || []).filter(pc => pc && (String(pc.cat || '').startsWith('Kasa') || String(pc.cat || '').startsWith('Sürme Kasa')));
+      const kasaPieces = (cutPieces || []).filter(pc => pc && (String(pc.cat || '').startsWith('Kasa') || String(pc.cat || '').startsWith('Sürme Kasa') || ['ust', 'alt', 'sol', 'sag'].includes(String(pc.side || ''))));
       if (!kasaPieces.length) return '—';
       const groups = [];
       const map = new Map();
@@ -10986,11 +11150,42 @@
       const stEtekProfs = st.cellEtekCodes || {};
       const stMullProfs = st.mullionProfileCodes || {};
       const stKasaSides = st.kasaProfileSides || {};
+      const stKasaTypes = st.kasaSideTypes || {};
+      const _kompenSideOverride = (sd) => {
+        if (!isKompen) return null;
+        const tp = String(stKasaTypes[sd] || '').toUpperCase();
+        const rawCode = String(stKasaSides[sd] || st.rw55Kasa || '');
+        const sp = (typeof getProfileSystemPreset === 'function') ? getProfileSystemPreset(activeSeriesKey) : null;
+        if (tp === 'T' || rawCode.includes('903')) {
+          const code = (sp && sp.ortakayitCode && sp.ortakayitCode !== 'CUSTOM') ? sp.ortakayitCode : 'Kom 903';
+          return { type: 'T', cat: 'Ortakayıt', code, prof: getCatalogProfileAny(code) };
+        }
+        if (tp === 'Z' || rawCode.includes('902')) {
+          const code = (sp && sp.kanatCode && sp.kanatCode !== 'CUSTOM') ? sp.kanatCode : 'Kom 902';
+          return { type: 'Z', cat: 'Kanat', code, prof: getCatalogProfileAny(code) };
+        }
+        return null;
+      };
+      const _ztAddForAng = (ov, angStr, existingWeldAdd) => {
+        if (!ov) return { ext: 0, weldExtra: 0, total: 0 };
+        const c45 = (String(angStr || '').match(/45°/g) || []).length;
+        if (c45 <= 0) return { ext: 0, weldExtra: 0, total: 0 };
+        const ext = c45 * 20;
+        const targetWeld = (Number(kaynakPay) > 0) ? Number(kaynakPay) : 6;
+        const weldExtra = Math.max(0, targetWeld - (Number(existingWeldAdd) || 0));
+        return { ext, weldExtra, total: ext + weldExtra };
+      };
+      const kasaSideOv = {
+        ust: _kompenSideOverride('ust'),
+        alt: _kompenSideOverride('alt'),
+        sol: _kompenSideOverride('sol'),
+        sag: _kompenSideOverride('sag')
+      };
       const kasaSideProf = {
-        ust: getCatalogProfileAny(stKasaSides.ust || st.rw55Kasa),
-        alt: getCatalogProfileAny(stKasaSides.alt || st.rw55Kasa),
-        sol: getCatalogProfileAny(stKasaSides.sol || st.rw55Kasa),
-        sag: getCatalogProfileAny(stKasaSides.sag || st.rw55Kasa)
+        ust: (kasaSideOv.ust && kasaSideOv.ust.prof) || getCatalogProfileAny(stKasaSides.ust || st.rw55Kasa),
+        alt: (kasaSideOv.alt && kasaSideOv.alt.prof) || getCatalogProfileAny(stKasaSides.alt || st.rw55Kasa),
+        sol: (kasaSideOv.sol && kasaSideOv.sol.prof) || getCatalogProfileAny(stKasaSides.sol || st.rw55Kasa),
+        sag: (kasaSideOv.sag && kasaSideOv.sag.prof) || getCatalogProfileAny(stKasaSides.sag || st.rw55Kasa)
       };
       const stAuxProfiles = normalizeAuxProfiles(st.auxProfiles);
       const auxDed = { ust: 0, alt: 0, sol: 0, sag: 0 };
@@ -11649,6 +11844,7 @@
 
       let kasaMm = 0, etekMm = 0;
       const kasaSideMm = { ust: 0, alt: 0, sol: 0, sag: 0 };
+      let _kasaOvKanatMm = 0, _kasaOvKanatKg = 0;
       const vSideLen = stEsiksiz ? boy : Math.max(0, boy - zeminPay);
       const etekParts = [];
       if (etek.ust) {
@@ -11661,10 +11857,19 @@
         const uRDed = (etek.sag || kasaKose90) ? rightFrame : 0;
         const uLAdd = (etek.sol || kasaKose90) ? 0 : (kaynakPay / 2);
         const uRAdd = (etek.sag || kasaKose90) ? 0 : (kaynakPay / 2);
-        const kUst = r1(Math.max(0, en - uLDed - uRDed + uLAdd + uRAdd));
-        const ustAng = `${(etek.sol || kasaKose90) ? '90°' : '45°'} / ${(etek.sag || kasaKose90) ? '90°' : '45°'}`;
-        kasaMm += kUst; kasaSideMm.ust += kUst;
-        cutPieces.push({ cat: 'Kasa', side: 'ust', code: kasaSideProf.ust ? kasaSideProf.ust.code : (st.rw55Kasa || ''), len: kUst, angle: ustAng });
+        const _ovUst = kasaSideOv.ust;
+        const _ustAngBase = `${(etek.sol || kasaKose90) ? '90°' : '45°'} / ${(etek.sag || kasaKose90) ? '90°' : '45°'}`;
+        const _ustZT = _ztAddForAng(_ovUst, _ustAngBase, uLAdd + uRAdd);
+        const kUst = r1(Math.max(0, en - uLDed - uRDed + uLAdd + uRAdd + _ustZT.total));
+        const ustAng = `${_ustAngBase}${_ustZT.ext > 0 ? ` (+${_ustZT.ext}mm)` : ''}`;
+        if (_ovUst && _ovUst.cat === 'Ortakayıt') {
+          ortMm += kUst;
+          ortKgDirect += (kUst / 1000) * ((_ovUst.prof && _ovUst.prof.kgm) || getProfileKgm('ortakayit', _ovUst.code, 1.29));
+        } else if (_ovUst && _ovUst.cat === 'Kanat') {
+          _kasaOvKanatMm += kUst;
+          _kasaOvKanatKg += (kUst / 1000) * ((_ovUst.prof && _ovUst.prof.kgm) || getProfileKgm('kanat', _ovUst.code, 1.33));
+        } else { kasaMm += kUst; kasaSideMm.ust += kUst; }
+        cutPieces.push({ cat: _ovUst ? _ovUst.cat : 'Kasa', side: 'ust', code: _ovUst ? _ovUst.code : (kasaSideProf.ust ? kasaSideProf.ust.code : (st.rw55Kasa || '')), len: kUst, angle: ustAng });
       }
       if (etek.sol) etekParts.push(`Sol:${vSideLen}`);
       if (etek.sag) etekParts.push(`Sağ:${vSideLen}`);
@@ -11719,11 +11924,19 @@
           const rDed = (etek.sag || kasaKose90) ? rightFrame : 0;
           const lAdd = (etek.sol || kasaKose90) ? 0 : (kaynakPay / 2);
           const rAdd = (etek.sag || kasaKose90) ? 0 : (kaynakPay / 2);
-          const kAlt = r1(Math.max(0, en - lDed - rDed + lAdd + rAdd));
-          const altAng = `${(etek.sol || kasaKose90) ? '90°' : '45°'} / ${(etek.sag || kasaKose90) ? '90°' : '45°'}`;
-          kasaMm += kAlt;
-          kasaSideMm.alt += kAlt;
-          cutPieces.push({ cat: 'Kasa', side: 'alt', code: altCode, len: kAlt, angle: altAng });
+          const _ovAlt = kasaSideOv.alt;
+          const _altAngBase = `${(etek.sol || kasaKose90) ? '90°' : '45°'} / ${(etek.sag || kasaKose90) ? '90°' : '45°'}`;
+          const _altZT = _ztAddForAng(_ovAlt, _altAngBase, lAdd + rAdd);
+          const kAlt = r1(Math.max(0, en - lDed - rDed + lAdd + rAdd + _altZT.total));
+          const altAng = `${_altAngBase}${_altZT.ext > 0 ? ` (+${_altZT.ext}mm)` : ''}`;
+          if (_ovAlt && _ovAlt.cat === 'Ortakayıt') {
+            ortMm += kAlt;
+            ortKgDirect += (kAlt / 1000) * ((_ovAlt.prof && _ovAlt.prof.kgm) || getProfileKgm('ortakayit', _ovAlt.code, 1.29));
+          } else if (_ovAlt && _ovAlt.cat === 'Kanat') {
+            _kasaOvKanatMm += kAlt;
+            _kasaOvKanatKg += (kAlt / 1000) * ((_ovAlt.prof && _ovAlt.prof.kgm) || getProfileKgm('kanat', _ovAlt.code, 1.33));
+          } else { kasaMm += kAlt; kasaSideMm.alt += kAlt; }
+          cutPieces.push({ cat: _ovAlt ? _ovAlt.cat : 'Kasa', side: 'alt', code: _ovAlt ? _ovAlt.code : altCode, len: kAlt, angle: altAng });
         } else {
           const botRowCells = cells.filter(cl => cl.isBotRow).sort((a, b) => a.c - b.c);
           let runStartCol = null;
@@ -11795,11 +12008,35 @@
       const sagTopAdd = (etek.ust || kasaKose90) ? 0 : (kaynakPay / 2);
       const sagBotAdd = (sagBotOpen || etek.alt || kasaKose90) ? 0 : (kaynakPay / 2);
       if (etek.sol) { etekMm += vSideLen; cutPieces.push({ cat: 'Etek Profili', code: st.rw55Etek || '', len: vSideLen, angle: '90° / 90°' }); }
-      else { const kSol = r1(vSideLen + solTopAdd + solBotAdd); kasaMm += kSol; kasaSideMm.sol += kSol; cutPieces.push({ cat: 'Kasa', side: 'sol', code: kasaSideProf.sol ? kasaSideProf.sol.code : (st.rw55Kasa || ''), len: kSol, angle: solAngle }); }
+      else {
+        const _ovSol = kasaSideOv.sol;
+        const _solZT = _ztAddForAng(_ovSol, solAngle, solTopAdd + solBotAdd);
+        const kSol = r1(vSideLen + solTopAdd + solBotAdd + _solZT.total);
+        if (_ovSol && _ovSol.cat === 'Ortakayıt') {
+          ortMm += kSol;
+          ortKgDirect += (kSol / 1000) * ((_ovSol.prof && _ovSol.prof.kgm) || getProfileKgm('ortakayit', _ovSol.code, 1.29));
+        } else if (_ovSol && _ovSol.cat === 'Kanat') {
+          _kasaOvKanatMm += kSol;
+          _kasaOvKanatKg += (kSol / 1000) * ((_ovSol.prof && _ovSol.prof.kgm) || getProfileKgm('kanat', _ovSol.code, 1.33));
+        } else { kasaMm += kSol; kasaSideMm.sol += kSol; }
+        cutPieces.push({ cat: _ovSol ? _ovSol.cat : 'Kasa', side: 'sol', code: _ovSol ? _ovSol.code : (kasaSideProf.sol ? kasaSideProf.sol.code : (st.rw55Kasa || '')), len: kSol, angle: solAngle + (_solZT.ext > 0 ? ` (+${_solZT.ext}mm)` : '') });
+      }
       if (etek.sag) { etekMm += vSideLen; cutPieces.push({ cat: 'Etek Profili', code: st.rw55Etek || '', len: vSideLen, angle: '90° / 90°' }); }
-      else { const kSag = r1(vSideLen + sagTopAdd + sagBotAdd); kasaMm += kSag; kasaSideMm.sag += kSag; cutPieces.push({ cat: 'Kasa', side: 'sag', code: kasaSideProf.sag ? kasaSideProf.sag.code : (st.rw55Kasa || ''), len: kSag, angle: sagAngle }); }
+      else {
+        const _ovSag = kasaSideOv.sag;
+        const _sagZT = _ztAddForAng(_ovSag, sagAngle, sagTopAdd + sagBotAdd);
+        const kSag = r1(vSideLen + sagTopAdd + sagBotAdd + _sagZT.total);
+        if (_ovSag && _ovSag.cat === 'Ortakayıt') {
+          ortMm += kSag;
+          ortKgDirect += (kSag / 1000) * ((_ovSag.prof && _ovSag.prof.kgm) || getProfileKgm('ortakayit', _ovSag.code, 1.29));
+        } else if (_ovSag && _ovSag.cat === 'Kanat') {
+          _kasaOvKanatMm += kSag;
+          _kasaOvKanatKg += (kSag / 1000) * ((_ovSag.prof && _ovSag.prof.kgm) || getProfileKgm('kanat', _ovSag.code, 1.33));
+        } else { kasaMm += kSag; kasaSideMm.sag += kSag; }
+        cutPieces.push({ cat: _ovSag ? _ovSag.cat : 'Kasa', side: 'sag', code: _ovSag ? _ovSag.code : (kasaSideProf.sag ? kasaSideProf.sag.code : (st.rw55Kasa || '')), len: kSag, angle: sagAngle + (_sagZT.ext > 0 ? ` (+${_sagZT.ext}mm)` : '') });
+      }
 
-      let kanatMm = 0, kapiMm = 0, fircaMm = 0;
+      let kanatMm = _kasaOvKanatMm, kapiMm = 0, fircaMm = 0;
       let kanatKgDirect = 0, kapiKgDirect = 0;
       const frameEtekMm = etekMm;
       let sashEtekKgDirect = 0;
@@ -11891,7 +12128,7 @@
         (kasaSideMm.alt / 1000) * ((kasaSideProf.alt && kasaSideProf.alt.kgm) || getProfileKgm('kasa', st.rw55Kasa, 1.55)) +
         (kasaSideMm.sol / 1000) * ((kasaSideProf.sol && kasaSideProf.sol.kgm) || getProfileKgm('kasa', st.rw55Kasa, 1.55)) +
         (kasaSideMm.sag / 1000) * ((kasaSideProf.sag && kasaSideProf.sag.kgm) || getProfileKgm('kasa', st.rw55Kasa, 1.55));
-      const kanatKg = kanatKgDirect;
+      const kanatKg = kanatKgDirect + _kasaOvKanatKg;
       const kapiKg = kapiKgDirect;
       const ortKg = ortKgDirect + (innerOrtMm / 1000) * getProfileKgm('ortakayit', st.rw55Ortakayit, 1.70);
       const etekKg = (frameEtekMm / 1000) * getProfileKgm('etek', st.rw55Etek, 2.00) + sashEtekKgDirect;
@@ -12955,7 +13192,8 @@
       const drawKasaTypeBadges = () => {
         const drawKasaTypeBadge = (cx, cy, prof, explicitSym) => {
           const kt = prof && prof.kasaType ? prof.kasaType : '';
-          const autoSym = kt === 'z_kasa' ? 'Z' : (kt === 't_kasa' ? 'T' : ((kt === 'genis' || kt === 'genis_kasa') ? 'G' : ''));
+          const pCode = String((prof && prof.code) || '');
+          const autoSym = kt === 'z_kasa' ? 'Z' : (kt === 't_kasa' ? 'T' : ((kt === 'genis' || kt === 'genis_kasa') ? 'G' : (pCode.includes('903') ? 'T' : (pCode.includes('902') ? 'Z' : ''))));
           const sym = explicitSym || autoSym;
           if (!sym) return;
           const bwBadge = 16, bhBadge = 14;
@@ -12968,7 +13206,13 @@
             fill: isBW ? '#000000' : '#92400e', 'font-size': 9.5, 'font-weight': 800, 'pointer-events': 'none'
           }, sym));
         };
-        const stTypes = res.kasaSideTypes || {};
+        const stTypesRaw = (res.kasaSideTypes && Object.keys(res.kasaSideTypes).length) ? res.kasaSideTypes : {};
+        const stTypes = (isMainSvg && typeof kasaSideTypes === 'object' && kasaSideTypes) ? {
+          ust: stTypesRaw.ust || kasaSideTypes.ust || '',
+          alt: stTypesRaw.alt || kasaSideTypes.alt || '',
+          sol: stTypesRaw.sol || kasaSideTypes.sol || '',
+          sag: stTypesRaw.sag || kasaSideTypes.sag || ''
+        } : stTypesRaw;
         const sidesObj = res.kasaSides || {};
         const sideMidY = oy + (res.isEsiksiz ? H : (H - zPx)) / 2;
         if (!res.etek.ust && (sidesObj.ust || stTypes.ust)) drawKasaTypeBadge(ox + W / 2, oy + tPx / 2, sidesObj.ust, stTypes.ust);
@@ -13538,7 +13782,6 @@
           svg.appendChild(svgEl('rect', { x: dx - 4, y: dY - 1, width: 8, height: 2, rx: 0.8, fill: isBW ? '#000000' : '#334155', opacity: 0.75, 'pointer-events': 'none' }));
         });
       }
-      drawKasaTypeBadges();
       const drawAuxProfileStrips = () => {
         const axMap = res.auxProfiles || {};
         const sideDraw = [
@@ -13703,6 +13946,7 @@
           prevY = yv;
         });
       }
+      drawKasaTypeBadges();
       applyCadTypography(svg);
     }
 
@@ -21498,7 +21742,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'PENERSA_Aksesuar_Siparis_Listesi_B20.csv';
+        a.download = 'PENERSA_Aksesuar_Siparis_Listesi_B26.csv';
         a.click();
         URL.revokeObjectURL(a.href);
         showToast('Aksesuar sipariş listesi CSV olarak indirildi.');
@@ -29520,7 +29764,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
           <div>
             <div class="flex items-center gap-2.5">
               <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">PENERSA DOĞRAMA</h2>
-              <span class="wl-badge">B20</span>
+              <span class="wl-badge">B26</span>
             </div>
             <p class="text-[11.5px] text-emerald-100/70 mt-0.5">Mimari Alüminyum &amp; PVC Çizim, Kesim ve Maliyet Sistemi</p>
           </div>
@@ -29691,7 +29935,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
               </div>
               <div class="min-w-0">
                 <div class="text-[13px] font-bold text-white">Güncellemeler</div>
-                <div class="text-[10.5px] text-emerald-200/65">B20 yenilikler ve sürüm özeti</div>
+                <div class="text-[10.5px] text-emerald-200/65">B26 yenilikler ve sürüm özeti</div>
               </div>
             </button>
 
@@ -29768,18 +30012,18 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
       <div class="px-5 py-3.5 bg-emerald-950/70 border-b border-emerald-800/60 flex items-center justify-between">
         <div>
           <h3 class="text-base font-extrabold text-white">Güncellemeler & Sürüm Notu</h3>
-          <p class="text-[11px] text-emerald-200/90 mt-0.5">Aktif Sürüm: B20 (Android APK · 6.1" Mobil)</p>
+          <p class="text-[11px] text-emerald-200/90 mt-0.5">Aktif Sürüm: B26 (Android APK · 6.1" Mobil)</p>
         </div>
         <button id="wlReleaseNotesCloseBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-600">✕ Kapat</button>
       </div>
       <div class="p-5 space-y-4 text-xs sm:text-sm max-h-[70vh] overflow-y-auto">
         <div class="rounded-xl border-2 border-emerald-400 bg-emerald-950/60 p-3.5 space-y-2 mb-3">
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[11px] font-extrabold">B20</span>
-            <span class="font-bold text-white">Android APK Mobil Sürüm Notları (B01–B20)</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[11px] font-extrabold">B26</span>
+            <span class="font-bold text-white">Android APK Mobil Sürüm Notları (B01–B26)</span>
           </div>
           <ul class="text-emerald-100 list-disc list-inside text-xs space-y-1">
-            <li><strong>B20:</strong> <code>KOM 900</code> serisindeki 3 kesit görseli (<code>Kom 901</code> Kasa, <code>Kom 906 / 901</code> Kasa-Kanat ve <code>Kom 702 / 903</code> Ortakayıt) doğrudan resmi <strong>KOMPEN Ürün Kataloğu</strong> sayfalarından (s. 35 &amp; s. 38) çekilerek netleştirildi.</li>
+            <li><strong>B26:</strong> <code>KOM 900</code> serisindeki 3 kesit görseli (<code>Kom 901</code> Kasa, <code>Kom 906 / 901</code> Kasa-Kanat ve <code>Kom 702 / 903</code> Ortakayıt) doğrudan resmi <strong>KOMPEN Ürün Kataloğu</strong> sayfalarından (s. 35 &amp; s. 38) çekilerek netleştirildi.</li>
             <li><strong>B19:</strong> Bozuk <code>kom_900_sash</code> (<code>Kom 902</code> kanat) kesit görseli temiz teknik çizimle yenilendi; alt sıradaki dikey kesit kartlarının (<code>Üst Kasa</code>, <code>Orta / Kanat</code>, <code>Alt Kasa</code>) yanlardan taşma/kesilme sorunu 2 sütunlu mobil ızgarayla giderildi.</li>
             <li><strong>B18:</strong> Nokta detayları bandı canlı çizim verisine (<code>calculate()</code>, <code>cellModes</code>, <code>dikeySteps</code>, <code>yataySteps</code>) bağlandı; artık yalnızca Kasa değil <strong>Kanat Açılım</strong>, <strong>Kapı Kanat</strong> ve <strong>Ortakayıt</strong> kesit kartları da otomatik gösteriliyor.</li>
             <li><strong>B17:</strong> Nokta detayları ve profil kataloglarındaki bozulmuş 26 kesit görseli orijinal temiz hallerine döndürüldü; <code>Kom 901</code> kasa kesit çizimi (71 mm · 1130 gr/m) temiz teknik çizimle yenilendi.</li>
@@ -34895,7 +35139,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         { name: 'Siparis_Odeme', rows: ord }
       ];
       if (typeof downloadXlsx === 'function') {
-        downloadXlsx('PENERSA_B20_ERP_Raporu.xlsx', sheets);
+        downloadXlsx('PENERSA_B26_ERP_Raporu.xlsx', sheets);
       } else {
         alert('Excel dışa aktarma modülü bulunamadı.');
       }
@@ -35066,7 +35310,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         const csv = ['Müşteri;Poz;Açılım;En;Boy;Kanat Kg;Kit;Fitil mt'].concat(rows.map(r => `${r.cust};${r.poz};${r.op};${r.w};${r.h};${r.kg.toFixed(1)};${r.kit};${r.fitil.toFixed(1)}`)).join('\n');
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
-        a.download = 'PENERSA_B20_Aksesuar_Kiti.csv';
+        a.download = 'PENERSA_B26_Aksesuar_Kiti.csv';
         a.click();
       });
 
@@ -35140,7 +35384,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         })).join('\n');
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
-        a.download = 'PENERSA_B20_Maliyet_Ozet.csv';
+        a.download = 'PENERSA_B26_Maliyet_Ozet.csv';
         a.click();
       });
       // .pde import & export buttons
@@ -35167,10 +35411,10 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         }
         const now = new Date().toLocaleString('tr-TR');
         localStorage.setItem(LS_LAST_BACKUP, now);
-        const payload = { app: 'PENERSA B20', exportedAt: now, keys: Object.keys(data).length, data };
+        const payload = { app: 'PENERSA B26', exportedAt: now, keys: Object.keys(data).length, data };
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-        a.download = `PENERSA_Yedek_B20_${new Date().toISOString().slice(0,10)}.json`;
+        a.download = `PENERSA_Yedek_B26_${new Date().toISOString().slice(0,10)}.json`;
         a.click();
         renderBackup();
       });
@@ -36572,7 +36816,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
     if (!win) { window.print(); return; }
     win.document.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>${escapeHtml(pname)} - Cam Balkon Raporu</title>
       <style>body{font-family:Arial,sans-serif;padding:20px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#f1f5f9}.grid{display:flex;gap:12px;align-items:center;margin:12px 0}.tot{font-size:15px;font-weight:bold;margin-top:12px}</style></head><body>
-      <h2 style="margin:0 0 4px 0">PENERSA Cam Balkon Teknik &amp; Maliyet Raporu (B20)</h2>
+      <h2 style="margin:0 0 4px 0">PENERSA Cam Balkon Teknik &amp; Maliyet Raporu (B26)</h2>
       <div style="font-size:13px;color:#475569">${escapeHtml(pname)}${state.customerName ? ' · Müşteri: ' + escapeHtml(state.customerName) : ''} · ${escapeHtml(lastRes.sysLabel)} · ${escapeHtml(lastRes.glassLabel)} (${CB_GLASS_COLORS[lastRes.glassColor]?.label || ''})</div>
       <div class="grid"><div style="flex:3;border:1px solid #e2e8f0;padding:8px">${elevSvg}</div><div style="flex:2;border:1px solid #e2e8f0;padding:8px">${planSvg}</div></div>
       <h3>Temperli Cam Kesim Listesi</h3>
@@ -39396,7 +39640,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
       }
       const now = new Date().toLocaleString('tr-TR');
       return {
-        app: 'PENERSA B20',
+        app: 'PENERSA B26',
         compatibleWith: 'Windows & Android',
         exportedAt: now,
         keys: Object.keys(data).length,
@@ -39407,7 +39651,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
     function shareFullBackupToDrive() {
       const payload = buildFullBackupPayload();
       const dateStr = new Date().toISOString().slice(0, 10);
-      const filename = `PENERSA_Yedek_B20_${dateStr}.json`;
+      const filename = `PENERSA_Yedek_B26_${dateStr}.json`;
       const jsonStr = JSON.stringify(payload, null, 2);
 
       // 1) Android native bridge share (Google Drive / WhatsApp / E-posta)
@@ -39733,6 +39977,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
       if (!tableCard || !tableCard.parentElement) return;
 
       tableCard.classList.add('b09-hide-cust-panel');
+      document.body.classList.add('b09-cust-list-open');
 
       const btn = document.createElement('button');
       btn.id = 'b09CustTableToggleBtn';
@@ -39742,7 +39987,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
       function syncLabel() {
         const on = document.body.classList.contains('b09-cust-list-open');
         const cnt = (document.getElementById('dashStatTotal') && document.getElementById('dashStatTotal').textContent) || '0';
-        btn.innerHTML = `<span>👥 Müşteriler (${cnt})</span><span style="font-size:11px;opacity:.9;">${on ? '▲ Gizle' : '▼ Aç'}</span>`;
+        btn.innerHTML = `<span>👥 Müşteriler &amp; Pozlar (${cnt})</span><span style="font-size:11px;opacity:.9;">${on ? '▲ Gizle' : '▼ Aç'}</span>`;
       }
 
       btn.addEventListener('click', () => {
@@ -40183,6 +40428,1031 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
     else setTimeout(inject, 400);
   })();
   </script>
+
+
+<script>
+(function() {
+  function initPen90SiparisControls() {
+    var bar = document.getElementById('pen90SiparisFilterBar');
+    if (!bar) return;
+    var toggles = bar.querySelectorAll('[data-siparis-toggle]');
+    toggles.forEach(function(chk) {
+      chk.addEventListener('change', function() {
+        var key = chk.getAttribute('data-siparis-toggle');
+        var sec = document.querySelector('[data-siparis-sec="' + key + '"]');
+        if (sec) sec.classList.toggle('pen90-siparis-hidden', !chk.checked);
+      });
+    });
+    var clearPrintOnly = function() {
+      document.body.removeAttribute('data-siparis-print-only');
+    };
+    window.addEventListener('afterprint', clearPrintOnly);
+    var btns = bar.querySelectorAll('[data-siparis-print-sec]');
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var key = btn.getAttribute('data-siparis-print-sec');
+        if (typeof switchBottomTab === 'function') switchBottomTab('siparis');
+        document.body.setAttribute('data-siparis-print-only', key);
+        setTimeout(function() {
+          if (typeof triggerPrint === 'function') triggerPrint();
+          else window.print();
+          setTimeout(clearPrintOnly, 1200);
+        }, 60);
+      });
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPen90SiparisControls);
+  } else {
+    initPen90SiparisControls();
+  }
+})();
+</script>
+
+
+
+<!-- === CARİ HESAP & TAHSİLAT DEFTERİ (B26 / PEN96 — SAF SAYFA İÇİ, ZERO POPUP) === -->
+<style id="penCariLedgerCss">
+  #penCariFabBtn {
+    position: fixed;
+    right: 12px;
+    bottom: 66px;
+    z-index: 9990;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 1px solid #065f46;
+    background: linear-gradient(135deg, #065f46, #047857);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(6,95,70,.35);
+  }
+  #penCariFabBtn:hover { filter: brightness(1.08); }
+  #penCariModal {
+    position: fixed;
+    inset: 0;
+    z-index: 9995;
+    background: rgba(15,23,42,.58);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+  }
+  #penCariModal.open { display: flex; }
+  .pc-card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 980px;
+    max-height: 92vh;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,.35);
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .pc-head {
+    background: linear-gradient(135deg, #064e3b, #047857);
+    color: #fff;
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pc-body { padding: 12px 13px; overflow-y: auto; flex: 1; background: #f8fafc; }
+  .pc-msg { display:none; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:700; margin-bottom:10px; }
+  .pc-msg.err { display:block; background:#fee2e2; color:#991b1b; border:1px solid #fecaca; }
+  .pc-msg.ok { display:block; background:#dcfce7; color:#166534; border:1px solid #bbf7d0; }
+  .pc-addbar { display:none; gap:6px; align-items:center; flex-wrap:wrap; background:#fef3c7; border:1px solid #fcd34d; border-radius:10px; padding:8px 10px; margin-bottom:10px; }
+  .pc-addbar.open { display:flex; }
+  .pc-kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin-bottom: 12px; }
+  @media (max-width: 680px) { .pc-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  .pc-kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 11px; }
+  .pc-kpi-lbl { font-size: 10.5px; color: #64748b; font-weight: 700; text-transform: uppercase; }
+  .pc-kpi-val { font-size: 16px; font-weight: 800; margin-top: 2px; color: #0f172a; }
+  .pc-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+  .pc-inp { padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; background: #fff; }
+  .pc-btn { padding: 7px 11px; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .pc-btn-pri { background: #059669; color: #fff; }
+  .pc-btn-sec { background: #e2e8f0; color: #1e293b; }
+  .pc-btn-red { background: #dc2626; color: #fff; }
+  .pc-btn-blue { background: #0284c7; color: #fff; }
+  .pc-tbl-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; overflow-x: auto; }
+  .pc-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .pc-tbl th { background: #f1f5f9; text-align: left; padding: 8px 9px; border-bottom: 1px solid #cbd5e1; font-weight: 700; color: #334155; white-space: nowrap; }
+  .pc-tbl td { padding: 8px 9px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  .pc-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pc-badge-debt { background: #fee2e2; color: #991b1b; padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+  .pc-badge-ok { background: #dcfce7; color: #166534; padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+  .pc-badge-over { background: #dbeafe; color: #1e40af; padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+  .pc-panel { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 11px; margin-top: 12px; }
+  .pc-form-grid { display: grid; grid-template-columns: 120px 120px 130px 1fr auto; gap: 6px; align-items: center; }
+  @media (max-width: 720px) { .pc-form-grid { grid-template-columns: 1fr 1fr; } }
+  #penCariPrintArea { display: none; font-family: Arial, sans-serif; color: #0f172a; padding: 16px; }
+  @media print {
+    #penCariFabBtn { display: none !important; }
+    body.printing-pen-cari > *:not(#penCariPrintArea) { display: none !important; }
+    body.printing-pen-cari #penCariPrintArea { display: block !important; width: 100% !important; }
+  }
+</style>
+
+<button id="penCariFabBtn" type="button" class="no-print" title="Cari Hesap ve Tahsilat Defteri">📒 Cari</button>
+<div id="penCariPrintArea"></div>
+
+<div id="penCariModal" class="no-print" role="dialog" aria-modal="true" aria-label="Cari Hesap ve Tahsilat Defteri">
+  <div class="pc-card">
+    <div class="pc-head">
+      <div>
+        <div style="font-size:15px;font-weight:800;">📒 Cari Hesap &amp; Tahsilat Defteri</div>
+        <div style="font-size:11px;opacity:.85;">Müşteri bazlı sözleşme tutarı, tarihli ödemeler ve güncel bakiye takibi</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button id="pcAddCustomBtn" type="button" class="pc-btn" style="background:#fef3c7;color:#78350f;">+ Cari Ekle</button>
+        <button id="pcCloseBtn" type="button" class="pc-btn" style="background:rgba(255,255,255,.18);color:#fff;">✕ Kapat</button>
+      </div>
+    </div>
+    <div class="pc-body">
+      <div id="pcMsgBar" class="pc-msg"></div>
+
+      <div id="pcAddBar" class="pc-addbar">
+        <input id="pcNewCariInp" type="text" class="pc-inp" style="flex:1;min-width:180px;" placeholder="Yeni cari / müşteri adı yazın...">
+        <input id="pcNewCariTotalInp" type="number" step="0.01" class="pc-inp" style="width:140px;" placeholder="İlk tutar (₺, opsiyonel)">
+        <button id="pcNewCariSaveBtn" type="button" class="pc-btn pc-btn-pri">Kaydet</button>
+        <button id="pcNewCariCancelBtn" type="button" class="pc-btn pc-btn-sec">İptal</button>
+      </div>
+
+      <div class="pc-kpis">
+        <div class="pc-kpi"><div class="pc-kpi-lbl">Toplam Tutar</div><div id="pcKpiTotal" class="pc-kpi-val">0,00 ₺</div></div>
+        <div class="pc-kpi"><div class="pc-kpi-lbl">Toplam Tahsilat</div><div id="pcKpiPaid" class="pc-kpi-val" style="color:#047857;">0,00 ₺</div></div>
+        <div class="pc-kpi"><div class="pc-kpi-lbl">Kalan Bakiye</div><div id="pcKpiBal" class="pc-kpi-val" style="color:#b91c1c;">0,00 ₺</div></div>
+        <div class="pc-kpi"><div class="pc-kpi-lbl">Açık Cari</div><div id="pcKpiOpen" class="pc-kpi-val">0</div></div>
+      </div>
+
+      <div class="pc-toolbar">
+        <input id="pcSearchInp" type="text" class="pc-inp" style="flex:1;min-width:160px;" placeholder="Müşteri adı ara...">
+        <select id="pcFilterSel" class="pc-inp">
+          <option value="all">Tümü</option>
+          <option value="debt">Borçlu (Açık)</option>
+          <option value="ok">Kapalı / Sıfır</option>
+        </select>
+        <button id="pcPrintSummaryBtn" type="button" class="pc-btn pc-btn-sec">🖨 Özeti Yazdır</button>
+      </div>
+
+      <div class="pc-tbl-wrap">
+        <table class="pc-tbl">
+          <thead>
+            <tr>
+              <th>Müşteri / Cari Adı</th>
+              <th class="pc-num">Toplam Tutar (₺)</th>
+              <th class="pc-num">Tahsilat (₺)</th>
+              <th class="pc-num">Kalan Bakiye</th>
+              <th>Durum</th>
+              <th style="text-align:right;">İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="pcTableBody"></tbody>
+        </table>
+      </div>
+
+      <div id="pcDetailPanel" class="pc-panel" style="display:none;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:#0f172a;" id="pcDetName">—</div>
+            <div style="font-size:11.5px;color:#475569;" id="pcDetSummary">—</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <label style="font-size:11.5px;font-weight:700;color:#334155;">Sözleşme Tutarı (₺):
+              <input id="pcDetTotalInp" type="number" step="0.01" class="pc-inp" style="width:120px;margin-left:4px;">
+            </label>
+            <button id="pcDetSaveTotalBtn" type="button" class="pc-btn pc-btn-pri">Kaydet</button>
+            <button id="pcDetPrintBtn" type="button" class="pc-btn pc-btn-blue">🖨 Ekstre Yazdır</button>
+          </div>
+        </div>
+
+        <div class="pc-form-grid" style="margin-bottom:10px;">
+          <input id="pcPayDate" type="date" class="pc-inp">
+          <input id="pcPayAmount" type="number" step="0.01" placeholder="Tutar (₺)" class="pc-inp">
+          <select id="pcPayMethod" class="pc-inp">
+            <option value="Nakit">Nakit</option>
+            <option value="Havale / EFT">Havale / EFT</option>
+            <option value="Kredi Kartı">Kredi Kartı</option>
+            <option value="Çek / Senet">Çek / Senet</option>
+          </select>
+          <input id="pcPayNote" type="text" placeholder="Açıklama (ör. Kapora, ara ödeme...)" class="pc-inp">
+          <button id="pcPayAddBtn" type="button" class="pc-btn pc-btn-pri">+ Tahsilat Ekle</button>
+        </div>
+
+        <div class="pc-tbl-wrap">
+          <table class="pc-tbl">
+            <thead>
+              <tr>
+                <th>Tarih</th>
+                <th>Ödeme Yöntemi</th>
+                <th>Açıklama</th>
+                <th class="pc-num">Tutar (₺)</th>
+                <th style="text-align:right;">Sil</th>
+              </tr>
+            </thead>
+            <tbody id="pcTxBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="penCariLedgerJs">
+(function() {
+  var LS_KEY = 'penersa_cari_ledger_v1';
+  var activeCari = '';
+  var pendingDelId = '';
+  var msgTimer = null;
+
+  function fmtMoney(n) {
+    var v = Number(n) || 0;
+    return v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+  }
+  function escHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, function(c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function todayIso() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+  function showMsg(text, kind) {
+    var el = document.getElementById('pcMsgBar');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'pc-msg ' + (kind === 'err' ? 'err' : 'ok');
+    if (msgTimer) clearTimeout(msgTimer);
+    msgTimer = setTimeout(function() { el.className = 'pc-msg'; el.textContent = ''; }, 3200);
+  }
+  function loadLedger() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      var obj = raw ? JSON.parse(raw) : null;
+      if (obj && typeof obj === 'object' && obj.accounts && typeof obj.accounts === 'object') return obj;
+    } catch (_) {}
+    return { accounts: {} };
+  }
+  function saveLedger(db) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(db)); } catch (_) {}
+  }
+  function getAllCariNames(db) {
+    var map = new Map();
+    function add(raw) {
+      var s = String(raw || '').trim();
+      if (!s || s === 'Belirtilmemiş') return;
+      var k = s.toLocaleLowerCase('tr-TR');
+      if (!map.has(k)) map.set(k, s);
+    }
+    Object.keys((db && db.accounts) || {}).forEach(add);
+    try {
+      if (typeof customerMetaMap === 'object' && customerMetaMap) {
+        Object.keys(customerMetaMap).forEach(function(k) {
+          add((typeof getBaseCariName === 'function') ? getBaseCariName(k) : k);
+        });
+      }
+    } catch (_) {}
+    try {
+      if (Array.isArray(cutList)) {
+        cutList.forEach(function(it) {
+          var nm = it && it.musteri ? String(it.musteri).trim() : '';
+          if (nm) add((typeof getBaseCariName === 'function') ? getBaseCariName(nm) : nm);
+        });
+      }
+    } catch (_) {}
+    return Array.from(map.values()).sort(function(a, b) { return a.localeCompare(b, 'tr-TR'); });
+  }
+  function getAccount(db, name) {
+    if (!db.accounts[name]) db.accounts[name] = { total: 0, txs: [] };
+    if (!Array.isArray(db.accounts[name].txs)) db.accounts[name].txs = [];
+    return db.accounts[name];
+  }
+  function calcAcc(acc) {
+    var total = Number(acc && acc.total) || 0;
+    var paid = 0;
+    ((acc && acc.txs) || []).forEach(function(t) { paid += Number(t.amount) || 0; });
+    return { total: total, paid: paid, bal: total - paid };
+  }
+  function render() {
+    var db = loadLedger();
+    var names = getAllCariNames(db);
+    var q = (document.getElementById('pcSearchInp').value || '').trim().toLocaleLowerCase('tr-TR');
+    var flt = document.getElementById('pcFilterSel').value || 'all';
+
+    var gTot = 0, gPaid = 0, gOpen = 0;
+    var rows = [];
+    names.forEach(function(name) {
+      var acc = getAccount(db, name);
+      var c = calcAcc(acc);
+      gTot += c.total; gPaid += c.paid;
+      if (c.bal > 0.01) gOpen += 1;
+      if (q && name.toLocaleLowerCase('tr-TR').indexOf(q) === -1) return;
+      if (flt === 'debt' && c.bal <= 0.01) return;
+      if (flt === 'ok' && c.bal > 0.01) return;
+      rows.push({ name: name, c: c, txCount: acc.txs.length });
+    });
+    document.getElementById('pcKpiTotal').textContent = fmtMoney(gTot);
+    document.getElementById('pcKpiPaid').textContent = fmtMoney(gPaid);
+    document.getElementById('pcKpiBal').textContent = fmtMoney(gTot - gPaid);
+    document.getElementById('pcKpiOpen').textContent = String(gOpen);
+
+    var tb = document.getElementById('pcTableBody');
+    if (!rows.length) {
+      tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:18px;">Kayıt bulunamadı.</td></tr>';
+    } else {
+      tb.innerHTML = rows.map(function(r) {
+        var badge = r.c.bal > 0.01
+          ? '<span class="pc-badge-debt">Borçlu</span>'
+          : (r.c.bal < -0.01 ? '<span class="pc-badge-over">Fazla Ödeme</span>' : '<span class="pc-badge-ok">Kapalı</span>');
+        return '<tr>' +
+          '<td style="font-weight:700;color:#0f172a;">' + escHtml(r.name) + ' <span style="font-size:10px;color:#64748b;font-weight:500;">(' + r.txCount + ' hareket)</span></td>' +
+          '<td class="pc-num">' + fmtMoney(r.c.total) + '</td>' +
+          '<td class="pc-num" style="color:#047857;font-weight:700;">' + fmtMoney(r.c.paid) + '</td>' +
+          '<td class="pc-num" style="font-weight:800;color:' + (r.c.bal > 0.01 ? '#b91c1c' : '#166534') + ';">' + fmtMoney(r.c.bal) + '</td>' +
+          '<td>' + badge + '</td>' +
+          '<td style="text-align:right;white-space:nowrap;">' +
+            '<button type="button" class="pc-btn pc-btn-blue" data-pc-open="' + escHtml(r.name) + '">Ekstre / Ödeme</button>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+      tb.querySelectorAll('[data-pc-open]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          activeCari = btn.getAttribute('data-pc-open');
+          pendingDelId = '';
+          renderDetail();
+          var pan = document.getElementById('pcDetailPanel');
+          if (pan && pan.scrollIntoView) pan.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+    }
+    if (activeCari) renderDetail();
+  }
+  function renderDetail() {
+    var panel = document.getElementById('pcDetailPanel');
+    if (!activeCari) { panel.style.display = 'none'; return; }
+    var db = loadLedger();
+    var acc = getAccount(db, activeCari);
+    var c = calcAcc(acc);
+    panel.style.display = 'block';
+    document.getElementById('pcDetName').textContent = activeCari + ' — Cari Ekstre';
+    document.getElementById('pcDetSummary').textContent =
+      'Toplam: ' + fmtMoney(c.total) + ' · Tahsilat: ' + fmtMoney(c.paid) + ' · Kalan Bakiye: ' + fmtMoney(c.bal);
+    document.getElementById('pcDetTotalInp').value = c.total ? String(c.total) : '';
+    var dInp = document.getElementById('pcPayDate');
+    if (!dInp.value) dInp.value = todayIso();
+
+    var txb = document.getElementById('pcTxBody');
+    var txs = acc.txs.slice().sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+    if (!txs.length) {
+      txb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:12px;">Henüz tahsilat kaydı yok.</td></tr>';
+    } else {
+      txb.innerHTML = txs.map(function(tx) {
+        var delCell = (pendingDelId === String(tx.id))
+          ? '<button type="button" class="pc-btn pc-btn-red" style="padding:3px 7px;font-size:11px;margin-right:3px;" data-pc-del-ok="' + escHtml(tx.id) + '">Evet Sil</button>' +
+            '<button type="button" class="pc-btn pc-btn-sec" style="padding:3px 7px;font-size:11px;" data-pc-del-no="1">İptal</button>'
+          : '<button type="button" class="pc-btn pc-btn-red" style="padding:3px 8px;font-size:11px;" data-pc-del="' + escHtml(tx.id) + '">Sil</button>';
+        return '<tr>' +
+          '<td>' + escHtml(tx.date || '') + '</td>' +
+          '<td>' + escHtml(tx.method || 'Nakit') + '</td>' +
+          '<td>' + escHtml(tx.note || '—') + '</td>' +
+          '<td class="pc-num" style="color:#047857;font-weight:700;">' + fmtMoney(tx.amount) + '</td>' +
+          '<td style="text-align:right;white-space:nowrap;">' + delCell + '</td>' +
+        '</tr>';
+      }).join('');
+      txb.querySelectorAll('[data-pc-del]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          pendingDelId = String(btn.getAttribute('data-pc-del'));
+          renderDetail();
+        });
+      });
+      txb.querySelectorAll('[data-pc-del-no]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          pendingDelId = '';
+          renderDetail();
+        });
+      });
+      txb.querySelectorAll('[data-pc-del-ok]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var id = String(btn.getAttribute('data-pc-del-ok'));
+          var d2 = loadLedger();
+          var a2 = getAccount(d2, activeCari);
+          a2.txs = a2.txs.filter(function(x) { return String(x.id) !== id; });
+          saveLedger(d2);
+          pendingDelId = '';
+          showMsg('Tahsilat kaydı silindi.', 'ok');
+          render();
+        });
+      });
+    }
+  }
+  function printInPage(title, bodyHtml) {
+    var area = document.getElementById('penCariPrintArea');
+    if (!area) return;
+    area.innerHTML = '<h2 style="margin:0 0 6px;font-size:18px;">PENERSA — ' + escHtml(title) + '</h2>' +
+      '<div style="font-size:11.5px;color:#475569;margin-bottom:10px;">Tarih: ' + escHtml(todayIso()) + '</div>' + bodyHtml;
+    document.body.classList.add('printing-pen-cari');
+    var done = function() { document.body.classList.remove('printing-pen-cari'); };
+    window.addEventListener('afterprint', done, { once: true });
+    setTimeout(function() {
+      try {
+        if (typeof triggerPrint === 'function') triggerPrint();
+        else window.print();
+      } catch (_) {}
+      setTimeout(done, 1500);
+    }, 80);
+  }
+
+  function init() {
+    var fab = document.getElementById('penCariFabBtn');
+    var modal = document.getElementById('penCariModal');
+    if (!fab || !modal) return;
+    fab.addEventListener('click', function() { modal.classList.add('open'); render(); });
+    document.getElementById('pcCloseBtn').addEventListener('click', function() { modal.classList.remove('open'); });
+    modal.addEventListener('click', function(e) { if (e.target === modal) modal.classList.remove('open'); });
+    document.getElementById('pcSearchInp').addEventListener('input', render);
+    document.getElementById('pcFilterSel').addEventListener('change', render);
+
+    // Inline + Cari Ekle (zero prompt!)
+    var addBar = document.getElementById('pcAddBar');
+    document.getElementById('pcAddCustomBtn').addEventListener('click', function() {
+      addBar.classList.toggle('open');
+      if (addBar.classList.contains('open')) {
+        var inp = document.getElementById('pcNewCariInp');
+        if (inp) inp.focus();
+      }
+    });
+    document.getElementById('pcNewCariCancelBtn').addEventListener('click', function() {
+      addBar.classList.remove('open');
+      document.getElementById('pcNewCariInp').value = '';
+      document.getElementById('pcNewCariTotalInp').value = '';
+    });
+    document.getElementById('pcNewCariSaveBtn').addEventListener('click', function() {
+      var nm = (document.getElementById('pcNewCariInp').value || '').trim();
+      if (!nm) { showMsg('Lütfen cari / müşteri adını yazın.', 'err'); return; }
+      var initTot = Number(document.getElementById('pcNewCariTotalInp').value) || 0;
+      var db = loadLedger();
+      var acc = getAccount(db, nm);
+      if (initTot > 0) acc.total = initTot;
+      saveLedger(db);
+      activeCari = nm;
+      document.getElementById('pcNewCariInp').value = '';
+      document.getElementById('pcNewCariTotalInp').value = '';
+      addBar.classList.remove('open');
+      showMsg('Cari kaydedildi: ' + nm, 'ok');
+      render();
+    });
+
+    document.getElementById('pcDetSaveTotalBtn').addEventListener('click', function() {
+      if (!activeCari) return;
+      var db = loadLedger();
+      var acc = getAccount(db, activeCari);
+      acc.total = Number(document.getElementById('pcDetTotalInp').value) || 0;
+      saveLedger(db);
+      showMsg('Sözleşme tutarı güncellendi.', 'ok');
+      render();
+    });
+    document.getElementById('pcPayAddBtn').addEventListener('click', function() {
+      if (!activeCari) return;
+      var amt = Number(document.getElementById('pcPayAmount').value) || 0;
+      if (amt <= 0) { showMsg('Geçerli bir tahsilat tutarı girin.', 'err'); return; }
+      var db = loadLedger();
+      var acc = getAccount(db, activeCari);
+      acc.txs.push({
+        id: String(Date.now()) + '_' + Math.floor(Math.random() * 1000),
+        date: document.getElementById('pcPayDate').value || todayIso(),
+        amount: amt,
+        method: document.getElementById('pcPayMethod').value || 'Nakit',
+        note: (document.getElementById('pcPayNote').value || '').trim()
+      });
+      saveLedger(db);
+      document.getElementById('pcPayAmount').value = '';
+      document.getElementById('pcPayNote').value = '';
+      showMsg('Tahsilat eklendi: ' + fmtMoney(amt), 'ok');
+      render();
+    });
+    document.getElementById('pcDetPrintBtn').addEventListener('click', function() {
+      if (!activeCari) return;
+      var db = loadLedger();
+      var acc = getAccount(db, activeCari);
+      var c = calcAcc(acc);
+      var rows = acc.txs.slice().sort(function(a, b) { return String(a.date || '').localeCompare(String(b.date || '')); })
+        .map(function(tx) { return '<tr><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escHtml(tx.date) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escHtml(tx.method) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escHtml(tx.note || '—') + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">' + escHtml(fmtMoney(tx.amount)) + '</td></tr>'; }).join('');
+      printInPage('Cari Ekstre: ' + activeCari,
+        '<table style="width:100%;border-collapse:collapse;font-size:12.5px;"><thead><tr><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f1f5f9;text-align:left;">Tarih</th><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f1f5f9;text-align:left;">Yöntem</th><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f1f5f9;text-align:left;">Açıklama</th><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f1f5f9;text-align:right;">Tutar</th></tr></thead><tbody>' +
+        (rows || '<tr><td colspan="4" style="border:1px solid #cbd5e1;padding:8px;">Hareket yok.</td></tr>') + '</tbody></table>' +
+        '<div style="margin-top:12px;font-size:13.5px;font-weight:bold;">Toplam: ' + escHtml(fmtMoney(c.total)) + ' &nbsp;|&nbsp; Tahsilat: ' + escHtml(fmtMoney(c.paid)) + ' &nbsp;|&nbsp; Kalan Bakiye: ' + escHtml(fmtMoney(c.bal)) + '</div>');
+    });
+    document.getElementById('pcPrintSummaryBtn').addEventListener('click', function() {
+      var db = loadLedger();
+      var names = getAllCariNames(db);
+      var gt = 0, gp = 0;
+      var rows = names.map(function(nm) {
+        var c = calcAcc(getAccount(db, nm)); gt += c.total; gp += c.paid;
+        return '<tr><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escHtml(nm) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">' + escHtml(fmtMoney(c.total)) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">' + escHtml(fmtMoney(c.paid)) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">' + escHtml(fmtMoney(c.bal)) + '</td></tr>';
+      }).join('');
+      printInPage('Genel Cari Özet',
+        '<table style="width:100%;border-collapse:collapse;font-size:12.5px;"><thead><tr><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f1f5f9;text-align:left;">Müşteri / Cari</th><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f1f5f9;text-align:right;">Toplam</th><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f1f5f9;text-align:right;">Tahsilat</th><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f1f5f9;text-align:right;">Bakiye</th></tr></thead><tbody>' +
+        (rows || '<tr><td colspan="4" style="border:1px solid #cbd5e1;padding:8px;">Kayıt yok.</td></tr>') + '</tbody></table>' +
+        '<div style="margin-top:12px;font-size:13.5px;font-weight:bold;">Genel Toplam: ' + escHtml(fmtMoney(gt)) + ' &nbsp;|&nbsp; Toplam Tahsilat: ' + escHtml(fmtMoney(gp)) + ' &nbsp;|&nbsp; Kalan: ' + escHtml(fmtMoney(gt - gp)) + '</div>');
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+
+
+<!-- === GOOGLE DRIVE SÜRESİZ EŞİTLEME MODÜLÜ (B27 — APPS SCRIPT WEB APP) === -->
+<style id="penDriveSyncCss">
+  #penSyncFabBtn {
+    position: fixed;
+    right: 12px;
+    bottom: 110px;
+    z-index: 9990;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid #0369a1;
+    background: linear-gradient(135deg, #0369a1, #0284c7);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(2,132,199,.32);
+  }
+  #penSyncFabBtn:hover { filter: brightness(1.08); }
+  #penSyncModal {
+    position: fixed;
+    inset: 0;
+    z-index: 9996;
+    background: rgba(15,23,42,.58);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+  }
+  #penSyncModal.open { display: flex; }
+  .ps-card {
+    background: #fff;
+    width: 100%;
+    max-width: 680px;
+    max-height: 92vh;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,.35);
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .ps-head {
+    background: linear-gradient(135deg, #0c4a6e, #0284c7);
+    color: #fff;
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ps-body { padding: 13px 14px; overflow-y: auto; flex: 1; background: #f8fafc; font-size: 12.5px; color: #0f172a; }
+  .ps-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .ps-lbl { font-size: 11px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px; }
+  .ps-inp { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; background: #fff; margin-bottom: 8px; }
+  .ps-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ps-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ps-btn { padding: 7px 11px; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .ps-btn-blue { background: #0284c7; color: #fff; }
+  .ps-btn-green { background: #059669; color: #fff; }
+  .ps-btn-amber { background: #d97706; color: #fff; }
+  .ps-btn-sec { background: #e2e8f0; color: #1e293b; }
+  .ps-status { display:none; padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+  .ps-status.ok { display:block; background:#dcfce7; color:#166534; border:1px solid #bbf7d0; }
+  .ps-status.err { display:block; background:#fee2e2; color:#991b1b; border:1px solid #fecaca; }
+  .ps-status.info { display:block; background:#e0f2fe; color:#075985; border:1px solid #bae6fd; }
+  .ps-guide { font-size: 11.5px; color: #475569; line-height: 1.5; }
+  .ps-code {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 10.5px;
+    line-height: 1.4;
+    overflow-x: auto;
+    max-height: 150px;
+    margin: 6px 0 8px 0;
+    white-space: pre;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (max-width: 520px) { .ps-grid2 { grid-template-columns: 1fr; } }
+  @media print { #penSyncFabBtn, #penSyncModal { display: none !important; } }
+</style>
+
+<button id="penSyncFabBtn" type="button" class="no-print" title="Google Drive Eşitleme">☁ Sync</button>
+
+<div id="penSyncModal" class="no-print" role="dialog" aria-modal="true" aria-label="Google Drive Eşitleme">
+  <div class="ps-card">
+    <div class="ps-head">
+      <div>
+        <div style="font-size:15px;font-weight:800;">☁ Google Drive Otomatik Eşitleme</div>
+        <div style="font-size:11px;opacity:.88;">Süresiz Apps Script köprüsü · Yerel kayıtlar her zaman cihazda kalır</div>
+      </div>
+      <button id="psCloseBtn" type="button" class="ps-btn" style="background:rgba(255,255,255,.18);color:#fff;">✕ Kapat</button>
+    </div>
+    <div class="ps-body">
+      <div id="psStatusBar" class="ps-status"></div>
+
+      <div class="ps-box">
+        <label class="ps-lbl" for="psUrlInp">Google Apps Script Web App Adresi (Tek seferlik, süresiz)</label>
+        <input id="psUrlInp" type="url" class="ps-inp" placeholder="https://script.google.com/macros/s/.../exec">
+        <div class="ps-grid2">
+          <div>
+            <label class="ps-lbl" for="psFileNameInp">Ortak Eşitleme Dosyası Adı</label>
+            <input id="psFileNameInp" type="text" class="ps-inp" value="penersa_sync.json">
+          </div>
+          <div>
+            <label class="ps-lbl" for="psPinInp">Güvenlik PIN (İsteğe bağlı)</label>
+            <input id="psPinInp" type="text" class="ps-inp" placeholder="Boş bırakılabilir">
+          </div>
+        </div>
+        <div class="ps-row">
+          <button id="psSaveCfgBtn" type="button" class="ps-btn ps-btn-sec">Ayarları Kaydet</button>
+          <button id="psTestBtn" type="button" class="ps-btn ps-btn-sec">Bağlantıyı Test Et</button>
+          <label style="font-size:11.5px;font-weight:600;color:#334155;display:inline-flex;align-items:center;gap:4px;">
+            <input id="psAutoSyncChk" type="checkbox"> Açılışta otomatik eşitle
+          </label>
+        </div>
+        <div id="psLastSyncInfo" style="margin-top:8px;font-size:11px;color:#64748b;">Son eşitleme: Henüz yapılmadı</div>
+      </div>
+
+      <div class="ps-box">
+        <div class="ps-row">
+          <button id="psSmartSyncBtn" type="button" class="ps-btn ps-btn-green">🔄 Akıllı Eşitle (Birleştir)</button>
+          <button id="psPushBtn" type="button" class="ps-btn ps-btn-blue">⬆ Drive'a Gönder</button>
+          <button id="psPullBtn" type="button" class="ps-btn ps-btn-amber">⬇ Drive'dan Al</button>
+          <button id="psUndoBtn" type="button" class="ps-btn ps-btn-sec">↶ Geri Al (.bak)</button>
+        </div>
+      </div>
+
+      <div class="ps-box ps-guide">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+          <strong style="color:#0f172a;">Tek Seferlik Kurulum (Token yok · Süresi dolmaz):</strong>
+          <button id="psCopyGasBtn" type="button" class="ps-btn ps-btn-blue" style="padding:4px 9px;font-size:11px;">📋 Kodu Kopyala</button>
+        </div>
+        <div>1. <strong>script.google.com</strong> adresini açıp <strong>Yeni proje</strong> oluşturun.</div>
+        <div>2. Aşağıdaki kodu kopyalayıp editöre yapıştırın ve kaydedin (Ctrl+S).</div>
+        <div>3. Sağ üstte <strong>Dağıt → Yeni dağıtım → Web uygulaması</strong> seçin: <em>Şu kişi olarak çalıştır:</em> <strong>Ben</strong>, <em>Erişimi olanlar:</em> <strong>Herkes</strong>.</div>
+        <div>4. Çıkan <code>https://script.google.com/macros/s/.../exec</code> adresini yukarıya yapıştırıp <strong>Ayarları Kaydet</strong> deyin. Aynı adresi hem PC'de hem telefonda kullanabilirsiniz.</div>
+        <pre id="psGasCodeBox" class="ps-code"></pre>
+        <div style="color:#065f46;font-weight:700;">Güvenlik: Her içe aktarmadan önce yerel verileriniz otomatik yedeklenir; tek tıkla <em>Geri Al (.bak)</em> yapabilirsiniz.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="penDriveSyncJs">
+(function() {
+  var CFG_KEY = 'penersa_drive_sync_cfg_v2';
+  var BAK_KEY = 'penersa_sync_backup_last';
+  var SYNC_KEYS = [
+    'penersa_dograma_cutlist_v1',
+    'penersa_customer_meta_v1',
+    'penersa_cari_ledger_v1',
+    'penersa_dograma_costs_v1',
+    'penersa_dograma_params_v1',
+    'penersa_stock_price_overrides_v1',
+    'penersa_company_info_v1'
+  ];
+
+  function buildGasCode(fileName, pin) {
+    var safeFile = String(fileName || 'penersa_sync.json').replace(/['\\]/g, '');
+    var safePin = String(pin || '').replace(/['\\]/g, '');
+    return [
+      "var FILE_NAME = '" + safeFile + "';",
+      "var SECRET_PIN = '" + safePin + "';",
+      "",
+      "function getOrCreateFile_(name) {",
+      "  var files = DriveApp.getFilesByName(name);",
+      "  if (files.hasNext()) return files.next();",
+      "  return DriveApp.createFile(name, '{}', MimeType.PLAIN_TEXT);",
+      "}",
+      "",
+      "function out_(obj) {",
+      "  return ContentService.createTextOutput(JSON.stringify(obj))",
+      "    .setMimeType(ContentService.MimeType.JSON);",
+      "}",
+      "",
+      "function doGet(e) {",
+      "  try {",
+      "    var p = (e && e.parameter) || {};",
+      "    if (SECRET_PIN && String(p.pin || '') !== SECRET_PIN) return out_({ ok: false, error: 'PIN hatali' });",
+      "    var fname = p.file || FILE_NAME;",
+      "    var f = getOrCreateFile_(fname);",
+      "    var txt = f.getBlob().getDataAsString('UTF-8') || '{}';",
+      "    var data = {};",
+      "    try { data = JSON.parse(txt); } catch (_) { data = {}; }",
+      "    return out_({ ok: true, file: fname, data: data, modifiedAt: f.getLastUpdated().toISOString() });",
+      "  } catch (err) {",
+      "    return out_({ ok: false, error: String(err) });",
+      "  }",
+      "}",
+      "",
+      "function doPost(e) {",
+      "  try {",
+      "    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';",
+      "    var body = JSON.parse(raw);",
+      "    if (SECRET_PIN && String(body.pin || '') !== SECRET_PIN) return out_({ ok: false, error: 'PIN hatali' });",
+      "    var fname = body.file || FILE_NAME;",
+      "    var f = getOrCreateFile_(fname);",
+      "    f.setContent(JSON.stringify(body.snapshot || {}));",
+      "    return out_({ ok: true, file: fname, savedAt: new Date().toISOString() });",
+      "  } catch (err) {",
+      "    return out_({ ok: false, error: String(err) });",
+      "  }",
+      "}"
+    ].join('\n');
+  }
+
+  function loadCfg() {
+    try {
+      var o = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
+      return {
+        url: String(o.url || '').trim(),
+        fileName: String(o.fileName || 'penersa_sync.json').trim() || 'penersa_sync.json',
+        pin: String(o.pin || '').trim(),
+        autoSync: !!o.autoSync,
+        lastSync: String(o.lastSync || '')
+      };
+    } catch (_) {
+      return { url: '', fileName: 'penersa_sync.json', pin: '', autoSync: false, lastSync: '' };
+    }
+  }
+  function saveCfg(c) {
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (_) {}
+  }
+  function setStatus(msg, kind) {
+    var el = document.getElementById('psStatusBar');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'ps-status ' + (kind || 'info');
+  }
+  function refreshCfgUi() {
+    var c = loadCfg();
+    var u = document.getElementById('psUrlInp');
+    var f = document.getElementById('psFileNameInp');
+    var p = document.getElementById('psPinInp');
+    var a = document.getElementById('psAutoSyncChk');
+    var l = document.getElementById('psLastSyncInfo');
+    var codeEl = document.getElementById('psGasCodeBox');
+    if (u) u.value = c.url;
+    if (f) f.value = c.fileName;
+    if (p) p.value = c.pin;
+    if (a) a.checked = c.autoSync;
+    if (l) l.textContent = 'Son eşitleme: ' + (c.lastSync || 'Henüz yapılmadı');
+    if (codeEl) codeEl.textContent = buildGasCode(c.fileName, c.pin);
+  }
+  function updateCodePreview() {
+    var f = (document.getElementById('psFileNameInp').value || '').trim() || 'penersa_sync.json';
+    var p = (document.getElementById('psPinInp').value || '').trim();
+    var codeEl = document.getElementById('psGasCodeBox');
+    if (codeEl) codeEl.textContent = buildGasCode(f, p);
+  }
+  function collectLocalSnapshot() {
+    var data = {};
+    SYNC_KEYS.forEach(function(k) {
+      var v = localStorage.getItem(k);
+      if (v !== null && v !== undefined) data[k] = v;
+    });
+    return { app: 'PENERSA', version: window.APP_VERSION || 'B27', updatedAt: new Date().toISOString(), data: data };
+  }
+  function backupLocalBeforeApply() {
+    try { localStorage.setItem(BAK_KEY, JSON.stringify(collectLocalSnapshot())); } catch (_) {}
+  }
+  function applySnapshot(snap, mergeMode) {
+    if (!snap || typeof snap !== 'object' || !snap.data || typeof snap.data !== 'object') return false;
+    backupLocalBeforeApply();
+    var inc = snap.data;
+    if (!mergeMode) {
+      SYNC_KEYS.forEach(function(k) {
+        if (typeof inc[k] === 'string') localStorage.setItem(k, inc[k]);
+      });
+    } else {
+      if (typeof inc.penersa_dograma_cutlist_v1 === 'string') {
+        try {
+          var locCl = JSON.parse(localStorage.getItem('penersa_dograma_cutlist_v1') || '{"cutList":[],"nextId":1}');
+          var remCl = JSON.parse(inc.penersa_dograma_cutlist_v1 || '{"cutList":[],"nextId":1}');
+          var byKey = new Map();
+          (locCl.cutList || []).forEach(function(it) {
+            if (!it) return;
+            var key = String(it.musteri || '').trim() + '|' + String(it.poz || '') + '|' + String(it.id || '');
+            byKey.set(key, it);
+          });
+          (remCl.cutList || []).forEach(function(it) {
+            if (!it) return;
+            var key = String(it.musteri || '').trim() + '|' + String(it.poz || '') + '|' + String(it.id || '');
+            if (!byKey.has(key)) byKey.set(key, it);
+          });
+          var merged = Array.from(byKey.values());
+          var mx = merged.reduce(function(m, x) { return Math.max(m, Number(x && x.id) || 0); }, 0);
+          localStorage.setItem('penersa_dograma_cutlist_v1', JSON.stringify({
+            cutList: merged,
+            nextId: Math.max(Number(locCl.nextId) || 1, Number(remCl.nextId) || 1, mx + 1)
+          }));
+        } catch (_) {}
+      }
+      if (typeof inc.penersa_customer_meta_v1 === 'string') {
+        try {
+          var lm = JSON.parse(localStorage.getItem('penersa_customer_meta_v1') || '{}');
+          var rm = JSON.parse(inc.penersa_customer_meta_v1 || '{}');
+          localStorage.setItem('penersa_customer_meta_v1', JSON.stringify(Object.assign({}, rm, lm)));
+        } catch (_) {}
+      }
+      if (typeof inc.penersa_cari_ledger_v1 === 'string') {
+        try {
+          var lc = JSON.parse(localStorage.getItem('penersa_cari_ledger_v1') || '{"accounts":{}}');
+          var rc = JSON.parse(inc.penersa_cari_ledger_v1 || '{"accounts":{}}');
+          var accs = Object.assign({}, lc.accounts || {});
+          Object.keys(rc.accounts || {}).forEach(function(nm) {
+            if (!accs[nm]) { accs[nm] = rc.accounts[nm]; return; }
+            var txMap = new Map();
+            (accs[nm].txs || []).forEach(function(t) { txMap.set(String(t.id), t); });
+            (rc.accounts[nm].txs || []).forEach(function(t) { if (!txMap.has(String(t.id))) txMap.set(String(t.id), t); });
+            accs[nm].total = Math.max(Number(accs[nm].total) || 0, Number(rc.accounts[nm].total) || 0);
+            accs[nm].txs = Array.from(txMap.values());
+          });
+          localStorage.setItem('penersa_cari_ledger_v1', JSON.stringify({ accounts: accs }));
+        } catch (_) {}
+      }
+      ['penersa_dograma_costs_v1','penersa_dograma_params_v1','penersa_stock_price_overrides_v1','penersa_company_info_v1'].forEach(function(k) {
+        if (localStorage.getItem(k) === null && typeof inc[k] === 'string') localStorage.setItem(k, inc[k]);
+      });
+    }
+    try {
+      if (typeof loadCutList === 'function') loadCutList();
+      if (typeof loadCustomerMeta === 'function') loadCustomerMeta();
+      if (typeof renderCutList === 'function') renderCutList();
+      if (typeof renderDashboard === 'function') renderDashboard();
+    } catch (_) {}
+    return true;
+  }
+
+  function ensureUrl(cfg) {
+    if (!cfg.url) {
+      setStatus('Önce Apps Script Web App adresini yapıştırıp Ayarları Kaydet deyin.', 'err');
+      return false;
+    }
+    if (cfg.url.indexOf('https://script.google.com/') !== 0) {
+      setStatus('Geçerli bir https://script.google.com/macros/s/.../exec adresi girin.', 'err');
+      return false;
+    }
+    return true;
+  }
+
+  async function pullFromGas(cfg) {
+    var sep = cfg.url.indexOf('?') === -1 ? '?' : '&';
+    var q = sep + 'file=' + encodeURIComponent(cfg.fileName) +
+      (cfg.pin ? '&pin=' + encodeURIComponent(cfg.pin) : '') +
+      '&t=' + Date.now();
+    var r = await fetch(cfg.url + q, { method: 'GET', redirect: 'follow' });
+    if (!r.ok) throw new Error('Bağlantı hatası (' + r.status + '). Dağıtımın "Herkes" olarak açık olduğunu kontrol edin.');
+    var j = await r.json();
+    if (!j || j.ok === false) throw new Error(j && j.error ? j.error : 'Sunucu beklenmeyen yanıt verdi.');
+    if (j.data && j.data.data && typeof j.data.data === 'object') return j.data;
+    return null;
+  }
+
+  async function pushToGas(cfg, snap) {
+    var payload = JSON.stringify({ file: cfg.fileName, pin: cfg.pin, snapshot: snap });
+    var r = await fetch(cfg.url, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: payload
+    });
+    if (!r.ok) throw new Error('Yazma hatası (' + r.status + '). Dağıtım iznini kontrol edin.');
+    var j = await r.json();
+    if (!j || j.ok === false) throw new Error(j && j.error ? j.error : 'Drive\'a yazılamadı.');
+    return j;
+  }
+
+  function markSynced(cfg, msg) {
+    cfg.lastSync = new Date().toLocaleString('tr-TR');
+    saveCfg(cfg);
+    refreshCfgUi();
+    setStatus(msg, 'ok');
+  }
+
+  async function runSync(mode) {
+    var cfg = loadCfg();
+    if (!ensureUrl(cfg)) return;
+    setStatus('Google Drive köprüsü ile iletişim kuruluyor...', 'info');
+    try {
+      if (mode === 'test') {
+        var remT = await pullFromGas(cfg);
+        setStatus(remT ? ('Bağlantı başarılı! Drive\'da ' + cfg.fileName + ' bulundu.') : ('Bağlantı başarılı! ' + cfg.fileName + ' ilk gönderimde oluşturulacak.'), 'ok');
+      } else if (mode === 'push') {
+        await pushToGas(cfg, collectLocalSnapshot());
+        markSynced(cfg, 'Yerel veriler Drive\'a gönderildi (' + cfg.fileName + ').');
+      } else if (mode === 'pull') {
+        var rem = await pullFromGas(cfg);
+        if (!rem) { setStatus('Drive\'da henüz ' + cfg.fileName + ' içinde kayıt yok.', 'info'); return; }
+        applySnapshot(rem, false);
+        markSynced(cfg, 'Drive verileri yerel cihaza indirildi (.bak yedeği alındı).');
+      } else {
+        var rem2 = await pullFromGas(cfg);
+        if (rem2) applySnapshot(rem2, true);
+        await pushToGas(cfg, collectLocalSnapshot());
+        markSynced(cfg, 'Akıllı eşitleme tamamlandı! Hem cihaz hem Drive güncel.');
+      }
+    } catch (e) {
+      setStatus(String(e && e.message ? e.message : e), 'err');
+    }
+  }
+
+  function copyGasCode() {
+    updateCodePreview();
+    var codeEl = document.getElementById('psGasCodeBox');
+    var txt = codeEl ? codeEl.textContent : '';
+    if (!txt) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function() {
+        setStatus('Apps Script kodu kopyalandı! script.google.com\'a yapıştırın.', 'ok');
+      }).catch(function() { fallbackCopy(txt); });
+    } else {
+      fallbackCopy(txt);
+    }
+  }
+  function fallbackCopy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      setStatus('Apps Script kodu kopyalandı! script.google.com\'a yapıştırın.', 'ok');
+    } catch (_) {
+      setStatus('Kod seçilemedi; siyah kutudaki kodu elle seçip kopyalayın.', 'info');
+    }
+  }
+
+  function init() {
+    var fab = document.getElementById('penSyncFabBtn');
+    var modal = document.getElementById('penSyncModal');
+    if (!fab || !modal) return;
+    fab.addEventListener('click', function() { refreshCfgUi(); modal.classList.add('open'); });
+    document.getElementById('psCloseBtn').addEventListener('click', function() { modal.classList.remove('open'); });
+    modal.addEventListener('click', function(e) { if (e.target === modal) modal.classList.remove('open'); });
+    document.getElementById('psFileNameInp').addEventListener('input', updateCodePreview);
+    document.getElementById('psPinInp').addEventListener('input', updateCodePreview);
+    document.getElementById('psCopyGasBtn').addEventListener('click', copyGasCode);
+    document.getElementById('psSaveCfgBtn').addEventListener('click', function() {
+      var cfg = loadCfg();
+      cfg.url = (document.getElementById('psUrlInp').value || '').trim();
+      cfg.fileName = (document.getElementById('psFileNameInp').value || '').trim() || 'penersa_sync.json';
+      cfg.pin = (document.getElementById('psPinInp').value || '').trim();
+      cfg.autoSync = !!document.getElementById('psAutoSyncChk').checked;
+      saveCfg(cfg);
+      updateCodePreview();
+      setStatus('Drive eşitleme ayarları kaydedildi.', 'ok');
+    });
+    document.getElementById('psTestBtn').addEventListener('click', function() { runSync('test'); });
+    document.getElementById('psSmartSyncBtn').addEventListener('click', function() { runSync('merge'); });
+    document.getElementById('psPushBtn').addEventListener('click', function() { runSync('push'); });
+    document.getElementById('psPullBtn').addEventListener('click', function() { runSync('pull'); });
+    document.getElementById('psUndoBtn').addEventListener('click', function() {
+      try {
+        var raw = localStorage.getItem(BAK_KEY);
+        if (!raw) { setStatus('Henüz geri alınacak bir eşitleme yedeği yok.', 'info'); return; }
+        applySnapshot(JSON.parse(raw), false);
+        setStatus('Son eşitleme öncesi yedek (.bak) geri yüklendi.', 'ok');
+      } catch (e) {
+        setStatus('Geri yükleme başarısız: ' + e.message, 'err');
+      }
+    });
+    var initCfg = loadCfg();
+    if (initCfg.autoSync && initCfg.url) {
+      setTimeout(function() { runSync('merge'); }, 2200);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
 
 </body>
 </html>
