@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, viewport-fit=cover" />
-  <title>PENERSA B34 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
+  <title>PENERSA B35 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
         body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -16854,7 +16854,9 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
           stockRowOptOverrides = {};
           saveStockPriceOverrides();
           renderCutList();
-          if (typeof renderMaliyetAnalizTab === 'function') renderMaliyetAnalizTab(getCosts());
+          const _mc = getCosts();
+          if (typeof renderMaliyetAnalizTab === 'function') renderMaliyetAnalizTab(_mc);
+          if (typeof renderTeklifTab === 'function') renderTeklifTab(_mc);
           const mLabel = stockCalcMode === 'net' ? 'Net Metraj (+ Fire)' : (stockCalcMode === 'optimize' ? 'Optimize Boy (Tam Boy)' : 'Akıllı Karma Mod');
           showToast(`Hesaplama Modu güncellendi: ${mLabel}`);
         });
@@ -30093,7 +30095,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
               </div>
               <div class="min-w-0">
                 <div class="text-[13px] font-bold text-white">Güncellemeler</div>
-                <div class="text-[10.5px] text-emerald-200/65">B34 yenilikler ve sürüm özeti</div>
+                <div class="text-[10.5px] text-emerald-200/65">B35 yenilikler ve sürüm özeti</div>
               </div>
             </button>
 
@@ -41291,6 +41293,12 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
     'penersa_dograma_costs_v1',
     'penersa_dograma_params_v1',
     'penersa_stock_price_overrides_v1',
+    'penersa_stock_calc_mode_v1',
+    'penersa_stock_row_opt_v1',
+    'penersa_stock_row_barlen_v1',
+    'penersa_stock_global_unit_v1',
+    'penersa_stock_kgpm_overrides_v1',
+    'penersa_stock_qty_overrides_v1',
     'penersa_company_info_v1'
   ];
 
@@ -41453,7 +41461,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
           localStorage.setItem('penersa_cari_ledger_v1', JSON.stringify({ accounts: accs }));
         } catch (_) {}
       }
-      ['penersa_dograma_costs_v1','penersa_dograma_params_v1','penersa_stock_price_overrides_v1','penersa_company_info_v1'].forEach(function(k) {
+      ['penersa_dograma_costs_v1','penersa_dograma_params_v1','penersa_stock_price_overrides_v1','penersa_stock_calc_mode_v1','penersa_stock_row_opt_v1','penersa_stock_row_barlen_v1','penersa_stock_global_unit_v1','penersa_stock_kgpm_overrides_v1','penersa_stock_qty_overrides_v1','penersa_company_info_v1'].forEach(function(k) {
         if (localStorage.getItem(k) === null && typeof inc[k] === 'string') localStorage.setItem(k, inc[k]);
       });
     }
@@ -42392,7 +42400,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
 
       html +=
         '<div class="pen100-a4-footer">' +
-          '<span>' + escHtml(co.ad) + ' · B34</span>' +
+          '<span>' + escHtml(co.ad) + ' · B35</span>' +
           '<span class="pen100-page-badge">' + (pIdx + 1) + ' / ' + totalPages + '</span>' +
         '</div>';
 
