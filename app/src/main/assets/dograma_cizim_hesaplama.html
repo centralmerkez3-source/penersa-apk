@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, viewport-fit=cover" />
-  <title>PENERSA B32 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
+  <title>PENERSA B34 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
         body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -5391,6 +5391,7 @@
               <input data-fit-one-page-sync type="checkbox" class="rounded accent-indigo-500" />
               <span>1 Sayfaya Sığdır</span>
             </label>
+            <button id="openA4ScaledSheetBtn" type="button" class="px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg shadow transition" title="Tüm çizimleri ölçeklendirilebilir tek/çok sayfa A4 görünümünde açar ve yazdırır">📄 A4 Ölçekli Toplu Sayfa</button>
             <button id="printTopluResimBtn" type="button" class="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition">Çizimleri Yazdır</button>
             <button id="printTopluA4OnlyBtn" type="button" class="px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg shadow transition" title="Her pozu tam A4 boyutunda sadece resim olarak yazdır / PDF kaydet">🖨️ A4 Büyük Yazdır</button>
             <button id="downloadTopluA4PngBtn" type="button" class="px-3 py-1.5 text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white rounded-lg shadow transition" title="Tüm çizimleri yüksek çözünürlüklü A4 PNG dosyası olarak indir">📥 A4 PNG İndir</button>
@@ -15619,7 +15620,9 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
       const rawCamFitil = getStockOverrideQty('FITIL-BIRLESME', 'boy', costs.camFitilBoyPrice ?? 250, fitilBoyCount);
       const camKapiCount = (calc && Array.isArray(calc.cells)) ? calc.cells.filter(cl => cl.mode === 'cam_kapi').length : 0;
       const rawCamKapiAks = getStockOverrideQty('AKS-CAM-KAPI', 'adet', costs.camKapiAksPrice ?? 2500, camKapiCount);
-      const rawBase = rawProfil + rawDestekSaci + rawCam + rawPanel + rawPvcAks + rawSineklik + rawFirca + rawCamFitil + rawCamKapiAks;
+      const cekSurCount = countCekSurSashes(calc);
+      const rawCekSur = getStockOverrideQty('AKS-CEKSUR', 'adet', 5500, cekSurCount);
+      const rawBase = rawProfil + rawDestekSaci + rawCam + rawPanel + rawPvcAks + rawSineklik + rawFirca + rawCamFitil + rawCamKapiAks + rawCekSur;
       const rawFire = rawBase * (costs.firePct / 100);
       const malzeme = rawBase + rawFire + rawPostaKutusu;
       const iscilikRate = isKompen ? (costs.pvcIscilikPct ?? 15) : (costs.iscilikPct ?? 20);
@@ -15644,6 +15647,8 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         rawFire: rawFire * adet,
         fircaMt: (m.fircaMt || 0) * adet,
         rawFirca: rawFirca * adet,
+        cekSurCount,
+        rawCekSur: rawCekSur * adet,
         sineklikM2: (m.sineklikM2 || 0) * adet,
         rawSineklik: rawSineklik * adet,
         mailboxCount: mailboxCount * adet,
@@ -16136,16 +16141,30 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
       if (maKdvSpan) maKdvSpan.textContent = String(costs.kdvPct ?? 20);
       let sumArea = 0, sumKg = 0, sumProfil = 0, sumDestek = 0, sumPanel = 0, sumPvcAks = 0, sumCam = 0, sumExtra = 0, sumFire = 0, sumIscilik = 0, sumCost = 0, sumSatis = 0;
       let sumDestekMt = 0, sumPanelM2 = 0, sumCamM2 = 0;
+      // B33: Poz satırlarını aktif Hesaplama Modu (Akıllı Karma / Net / Tam Boy) toplamıyla birebir senkronize et
+      let _maSyncRatio = 1;
+      if (typeof buildStockCostBreakdown === 'function') {
+        try {
+          const _sdPre = buildStockCostBreakdown(viewList, costs);
+          const _preStockCost = (_sdPre.rawMatTotal || 0) + (_sdPre.sumFire || 0) + (_sdPre.sumIscilik || 0) + (_sdPre.sumPosta || 0);
+          const _preItemCost = viewList.reduce((acc, it) => acc + (computeItemCost(it, costs).total || 0), 0);
+          if (_preStockCost > 0 && _preItemCost > 0) {
+            _maSyncRatio = _preStockCost / _preItemCost;
+          }
+        } catch (_ePre) {}
+      }
       const rowsHtml = viewList.map(item => {
         const c = computeItemCost(item, costs);
         const area = ((Number(item.en) || 0) * (Number(item.boy) || 0) / 1000000) * c.adet;
-        const extra = ((c.rawDestekSaci || 0) + (c.rawPanel || 0) + (c.rawPvcAks || 0) + (c.rawSineklik || 0) + (c.rawFirca || 0) + (c.rawPostaKutusu || 0)) * kdvMult;
-        const rProfil = (c.rawProfil || 0) * kdvMult;
-        const rCam = (c.rawCam || 0) * kdvMult;
-        const rFire = (c.rawFire || 0) * kdvMult;
-        const rIscilik = (c.iscilik || 0) * kdvMult;
-        const rTotal = (c.total || 0) * kdvMult;
-        const satis = ((c.total || 0) + (c.total || 0) * (costs.karPct / 100) + area * costs.montajM2) * kdvMult;
+        const _rScaled = _maSyncRatio;
+        const extra = ((c.rawDestekSaci || 0) + (c.rawPanel || 0) + (c.rawPvcAks || 0) + (c.rawSineklik || 0) + (c.rawFirca || 0) + (c.rawPostaKutusu || 0) + (c.rawCekSur || 0)) * _rScaled * kdvMult;
+        const rProfil = (c.rawProfil || 0) * _rScaled * kdvMult;
+        const rCam = (c.rawCam || 0) * _rScaled * kdvMult;
+        const rFire = (c.rawFire || 0) * _rScaled * kdvMult;
+        const rIscilik = (c.iscilik || 0) * _rScaled * kdvMult;
+        const _baseTotal = (c.total || 0) * _rScaled;
+        const rTotal = _baseTotal * kdvMult;
+        const satis = (_baseTotal + _baseTotal * ((Number(costs.karPct) || 0) / 100) + area * (Number(costs.montajM2) || 0)) * kdvMult;
         const kar = satis - rTotal;
         sumArea += area;
         sumKg += c.totalKg || 0;
@@ -16595,6 +16614,8 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         if ((sb.surme || 0) > 0) addEntry('aksesuar_conta', 'SIN-SURME', 'Sürme Sineklik', 'm2', costs.sinSurme || 1650, 0, 0, sb.surme * adet, false);
         if ((sb.sabit || 0) > 0) addEntry('aksesuar_conta', 'SIN-SABIT', 'Sabit Sineklik', 'm2', costs.sinSabit || 750, 0, 0, sb.sabit * adet, false);
         if ((m.mailboxCount || 0) > 0) addEntry('aksesuar_conta', 'AKS-POSTA-KUTUSU', 'Posta Kutusu (Birim Göz)', 'adet', 500, 0, 0, (m.mailboxCount || 0) * adet, false);
+        const _csCnt = countCekSurSashes(item.state ? calculateForState(item.state) : null);
+        if (_csCnt > 0) addEntry('aksesuar_conta', 'AKS-CEKSUR', 'Çek-Sür (Volkswagen Sürme) Aksesuarı', 'adet', 5500, 0, 0, _csCnt * adet, false);
       });
 
       const groupMeta = [
@@ -19596,13 +19617,26 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         return;
       }
 
+      // B33: Fiyat Teklifini Maliyet Analizleri aktif moduyla (Akıllı Karma / Net / Tam Boy) birebir eşitle
+      let _tekSyncRatio = 1;
+      if (typeof buildStockCostBreakdown === 'function') {
+        try {
+          const _sdTek = buildStockCostBreakdown(viewList, c);
+          const _tekStockCost = (_sdTek.rawMatTotal || 0) + (_sdTek.sumFire || 0) + (_sdTek.sumIscilik || 0) + (_sdTek.sumPosta || 0);
+          const _tekItemCost = viewList.reduce((acc, it) => acc + (computeItemCost(it, c).total || 0), 0);
+          if (_tekStockCost > 0 && _tekItemCost > 0) {
+            _tekSyncRatio = _tekStockCost / _tekItemCost;
+          }
+        } catch (_eTek) {}
+      }
       let totAdet = 0, totM2 = 0, araToplam = 0;
       const waLines = [];
       tbody.innerHTML = viewList.map(item => {
-        const { adet, total: maliyet } = computeItemCost(item, c);
+        const { adet, total: _rawMaliyet } = computeItemCost(item, c);
+        const maliyet = _rawMaliyet * _tekSyncRatio;
         const frameM2 = ((Number(item.en) || 0) * (Number(item.boy) || 0) / 1000000) * adet;
-        const kar = maliyet * (c.karPct / 100);
-        const montaj = frameM2 * c.montajM2;
+        const kar = maliyet * ((Number(c.karPct) || 0) / 100);
+        const montaj = frameM2 * (Number(c.montajM2) || 0);
         const satis = maliyet + kar + montaj;
         const birimSatis = satis / Math.max(1, adet);
         totAdet += adet;
@@ -21656,6 +21690,10 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
           m.mailboxList.forEach(mb => {
             addHw('Posta Kutusu', `Apartman Posta Kutusu (${mb.cols}×${mb.rows} göz)`, `${mb.label} · ${mb.mbWmm || mb.wMm}×${mb.mbHmm || mb.hMm} mm (Cam +5mm)`, mb.count * adet, 'adet', 500, 'AKS-POSTA-KUTUSU');
           });
+        }
+        const _hwCsCnt = countCekSurSashes(res);
+        if (_hwCsCnt > 0) {
+          addHw('Aksesuar', 'Çek-Sür (Volkswagen Sürme) Takımı', 'Kanat çek-sür mekanizması', _hwCsCnt * adet, 'adet', 5500, 'AKS-CEKSUR');
         }
       });
       const escAttr = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -30055,7 +30093,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
               </div>
               <div class="min-w-0">
                 <div class="text-[13px] font-bold text-white">Güncellemeler</div>
-                <div class="text-[10.5px] text-emerald-200/65">B32 yenilikler ve sürüm özeti</div>
+                <div class="text-[10.5px] text-emerald-200/65">B34 yenilikler ve sürüm özeti</div>
               </div>
             </button>
 
@@ -41571,6 +41609,864 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+})();
+</script>
+
+<!-- === PEN100: A4 ÖLÇEKLİ TOPLU RESİM SAYFASI (TECHNOSOFT / KOMPEN TARZI) === -->
+<style id="pen100A4SheetStyle">
+  #pen100A4SheetOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    background: #334155;
+    display: none;
+    flex-direction: column;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  #pen100A4SheetOverlay.open {
+    display: flex;
+  }
+  .pen100-toolbar {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #334155;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+    flex-shrink: 0;
+  }
+  .pen100-tb-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .pen100-tb-btn {
+    border: none;
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .pen100-tb-btn:hover { opacity: 0.9; }
+  .pen100-tb-mini {
+    background: #334155;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    width: 24px;
+    height: 24px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pen100-tb-mini:hover { background: #475569; }
+  .pen100-stage {
+    flex: 1;
+    overflow: auto;
+    padding: 20px 16px 40px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+  .pen100-a4-page {
+    width: 210mm;
+    min-height: 297mm;
+    height: 297mm;
+    background: #ffffff;
+    color: #0f172a;
+    padding: 10mm 11mm 10mm 11mm;
+    box-sizing: border-box;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  .pen100-a4-hdr {
+    border-bottom: 1.5px solid #1e293b;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+  .pen100-a4-hdr-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+    min-height: 44px;
+    overflow: hidden;
+  }
+  .pen100-a4-logo-box {
+    width: 100%;
+    overflow: hidden;
+  }
+  .pen100-a4-logo-box img {
+    width: 100%;
+    max-height: 58px;
+    height: auto;
+    object-fit: contain;
+    object-position: left center;
+    display: block;
+  }
+  .pen100-a4-company {
+    text-align: right;
+    font-size: 9.5px;
+    line-height: 1.35;
+    color: #1e293b;
+  }
+  .pen100-a4-company .co-name {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 1px;
+  }
+  .pen100-a4-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 5px;
+    font-size: 9.5px;
+    line-height: 1.38;
+  }
+  .pen100-meta-tbl {
+    border-collapse: collapse;
+    font-size: 9.5px;
+  }
+  .pen100-meta-tbl td {
+    padding: 1px 6px 1px 0;
+    vertical-align: top;
+  }
+  .pen100-meta-tbl td.lbl {
+    font-weight: 700;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .pen100-sum-tbl {
+    border-collapse: collapse;
+    font-size: 9.5px;
+    min-width: 165px;
+  }
+  .pen100-sum-tbl td {
+    padding: 1px 4px;
+  }
+  .pen100-sum-tbl td.lbl {
+    font-weight: 700;
+    color: #334155;
+  }
+  .pen100-sum-tbl td.val {
+    text-align: right;
+    font-weight: 800;
+    color: #0f172a;
+    padding-left: 10px;
+  }
+  .pen100-a4-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .pen100-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100%;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .pen100-card {
+    box-sizing: border-box;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    flex: 0 0 auto;
+  }
+  .pen100-card-title {
+    font-size: 8.5px;
+    font-weight: 800;
+    color: #0f172a;
+    padding: 0;
+    margin: 0 0 1px 0;
+    line-height: 1.18;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .pen100-card-sub {
+    font-size: 7.2px;
+    color: #334155;
+    line-height: 1.15;
+    margin: 0 0 2px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .pen100-card-svg-wrap {
+    display: block;
+    overflow: visible;
+    line-height: 0;
+  }
+  .pen100-card-svg-wrap svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .pen100-bw .pen100-card-svg-wrap svg,
+  .pen100-bw .pen100-a4-logo-box img {
+    filter: grayscale(100%) contrast(1.15);
+  }
+  .pen100-a4-footer {
+    margin-top: 6px;
+    padding-top: 4px;
+    border-top: 1px solid #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9px;
+    color: #334155;
+    flex-shrink: 0;
+  }
+  .pen100-page-badge {
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+  }
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    body.printing-pen100-a4-sheet,
+    body.printing-pen100-a4-sheet #pen100A4SheetOverlay,
+    body.printing-pen100-a4-sheet #pen100A4SheetOverlay * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+    body.printing-pen100-a4-sheet > *:not(#pen100A4SheetOverlay) {
+      display: none !important;
+    }
+    body.printing-pen100-a4-sheet #pen100A4SheetOverlay {
+      position: static !important;
+      display: block !important;
+      background: #fff !important;
+      inset: auto !important;
+      overflow: visible !important;
+    }
+    body.printing-pen100-a4-sheet .pen100-toolbar {
+      display: none !important;
+    }
+    body.printing-pen100-a4-sheet .pen100-stage {
+      padding: 0 !important;
+      gap: 0 !important;
+      overflow: visible !important;
+      display: block !important;
+    }
+    body.printing-pen100-a4-sheet .pen100-a4-page {
+      box-shadow: none !important;
+      margin: 0 !important;
+      page-break-after: always;
+      break-after: page;
+    }
+    body.printing-pen100-a4-sheet .pen100-a4-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+  }
+</style>
+
+<div id="pen100A4SheetOverlay" aria-hidden="true">
+  <div class="pen100-toolbar">
+    <div style="font-weight:800; font-size:13px; color:#34d399; margin-right:4px;">📄 A4 Ölçekli Toplu Sayfa</div>
+
+    <div class="pen100-tb-group" title="Çizim ölçeğini küçülttükçe pozlar 1 sayfaya iner, büyüttükçe sonraki sayfalara geçer">
+      <span style="font-weight:700;">🔍 Ölçek:</span>
+      <button type="button" class="pen100-tb-mini" id="pen100ZoomMinus">−</button>
+      <input type="range" id="pen100ZoomRange" min="35" max="135" step="5" value="85" style="width:120px; accent-color:#10b981; cursor:pointer;" />
+      <button type="button" class="pen100-tb-mini" id="pen100ZoomPlus">+</button>
+      <span id="pen100ZoomLabel" style="font-family:monospace; font-weight:800; color:#6ee7b7; min-width:40px; text-align:right;">%85</span>
+    </div>
+
+    <button type="button" class="pen100-tb-btn" id="pen100FitOneBtn" style="background:#059669; color:#fff;" title="Tüm çizimleri otomatik küçülterek tek A4 sayfasına sığdırır">
+      🎯 1 Sayfaya Sığdır
+    </button>
+
+    <div class="pen100-tb-group">
+      <span>Sütun:</span>
+      <select id="pen100ColsSel" style="background:#0f172a; color:#f8fafc; border:1px solid #475569; border-radius:5px; padding:2px 5px; font-size:12px;">
+        <option value="auto" selected>Otomatik</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+      </select>
+    </div>
+
+    <label class="pen100-tb-group" style="cursor:pointer; user-select:none;">
+      <input type="checkbox" id="pen100TrueScaleChk" checked style="accent-color:#10b981;" />
+      <span>📐 Gerçek Oran</span>
+    </label>
+
+    <label class="pen100-tb-group" style="cursor:pointer; user-select:none;">
+      <input type="checkbox" id="pen100BwChk" style="accent-color:#94a3b8;" />
+      <span>Siyah/Beyaz (Renkli için kapalı bırak)</span>
+    </label>
+
+    <div class="pen100-tb-group" id="pen100PageCounterWrap" style="font-weight:800;">
+      <span>Sayfa:</span>
+      <span id="pen100PageCounter" style="color:#6ee7b7; font-family:monospace;">1 / 1</span>
+    </div>
+
+    <div style="flex:1;"></div>
+
+    <button type="button" class="pen100-tb-btn" id="pen100PrintBtn" style="background:#2563eb; color:#fff;">
+      🖨️ Yazdır / PDF Kaydet
+    </button>
+    <button type="button" class="pen100-tb-btn" id="pen100CloseBtn" style="background:#dc2626; color:#fff;">
+      ✕ Kapat
+    </button>
+  </div>
+
+  <div class="pen100-stage" id="pen100Stage"></div>
+</div>
+
+<script id="pen100A4SheetScript">
+(function () {
+  var overlay = document.getElementById('pen100A4SheetOverlay');
+  var stage = document.getElementById('pen100Stage');
+  var openBtn = document.getElementById('openA4ScaledSheetBtn');
+  var closeBtn = document.getElementById('pen100CloseBtn');
+  var printBtn = document.getElementById('pen100PrintBtn');
+  var zoomRange = document.getElementById('pen100ZoomRange');
+  var zoomLabel = document.getElementById('pen100ZoomLabel');
+  var zoomMinus = document.getElementById('pen100ZoomMinus');
+  var zoomPlus = document.getElementById('pen100ZoomPlus');
+  var fitOneBtn = document.getElementById('pen100FitOneBtn');
+  var colsSel = document.getElementById('pen100ColsSel');
+  var trueScaleChk = document.getElementById('pen100TrueScaleChk');
+  var bwChk = document.getElementById('pen100BwChk');
+  var pageCounter = document.getElementById('pen100PageCounter');
+  var pageCounterWrap = document.getElementById('pen100PageCounterWrap');
+
+  if (!overlay || !stage || !openBtn) return;
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getActiveItems() {
+    if (typeof getFilteredCutList === 'function') {
+      try {
+        var list = getFilteredCutList();
+        if (Array.isArray(list)) return list;
+      } catch (e) {}
+    }
+    if (typeof cutList !== 'undefined' && Array.isArray(cutList)) return cutList;
+    return [];
+  }
+
+  function getCompanyInfo() {
+    var def = {
+      ad: 'PENERSA PVC & ALM LTD ŞTİ.',
+      adres: 'İ.O.S.B 1354 Cadde 1357 Sokak 24/1 · Yenimahalle / Ankara / Türkiye',
+      tel: '+90 312 395 41 00',
+      eposta: ''
+    };
+    try {
+      if (typeof TEKLIF_COMPANY_KEY !== 'undefined') {
+        var raw = localStorage.getItem(TEKLIF_COMPANY_KEY);
+        if (raw) {
+          var d = JSON.parse(raw);
+          if (d.ad) def.ad = d.ad;
+          if (d.adres) def.adres = d.adres;
+          if (d.tel) def.tel = d.tel;
+          if (d.eposta) def.eposta = d.eposta;
+        }
+      }
+    } catch (e) {}
+    return def;
+  }
+
+  function getLogoSrc() {
+    var img = document.querySelector('#topluResimTabView img');
+    return img ? img.src : '';
+  }
+
+  function getCustomerInfo(items) {
+    var name = 'Belirtilmemiş';
+    try {
+      if (typeof activeCustomerFilter !== 'undefined' && activeCustomerFilter && activeCustomerFilter !== '__ALL__') {
+        name = activeCustomerFilter;
+      } else if (items.length && items[0].musteri) {
+        name = String(items[0].musteri).trim() || 'Belirtilmemiş';
+      }
+    } catch (e) {}
+    var meta = {};
+    try {
+      if (typeof customerProfiles === 'object' && customerProfiles && customerProfiles[name]) {
+        meta = customerProfiles[name];
+      } else if (typeof getCustomerMeta === 'function') {
+        meta = getCustomerMeta(name) || {};
+      }
+    } catch (e) {}
+    return {
+      name: name,
+      jobNo: meta.jobNo || '',
+      address: meta.address || meta.adres || '',
+      phone: meta.phone || meta.tel || '',
+      city: meta.city || meta.sehir || '',
+      drawDate: meta.drawDate || meta.tarih || new Date().toLocaleDateString('tr-TR'),
+      deliveryDate: meta.deliveryDate || meta.montajTarihi || ''
+    };
+  }
+
+  function computeSummary(items) {
+    var pencere = 0, kapi = 0, surme = 0, toplamAdet = 0, toplamM2 = 0;
+    items.forEach(function (it) {
+      var adet = Math.max(1, Number(it.adet) || 1);
+      toplamAdet += adet;
+      toplamM2 += ((Number(it.en) || 0) * (Number(it.boy) || 0) / 1000000) * adet;
+      var tip = String(it.tip || '').toLocaleLowerCase('tr-TR');
+      if (tip.indexOf('sürme') !== -1 || tip.indexOf('surme') !== -1 || tip.indexOf('çek-sür') !== -1) {
+        surme += adet;
+      } else if (tip.indexOf('kapı') !== -1 || tip.indexOf('kapi') !== -1) {
+        kapi += adet;
+      } else {
+        pencere += adet;
+      }
+    });
+    return {
+      pozAdet: items.length,
+      pencere: pencere,
+      kapi: kapi,
+      surme: surme,
+      toplamAdet: toplamAdet,
+      toplamM2: toplamM2
+    };
+  }
+
+  function formatDateTr(val) {
+    if (!val) return '';
+    if (typeof formatIsoDateTR === 'function' && /^\d{4}-\d{2}-\d{2}/.test(String(val))) {
+      return formatIsoDateTR(String(val));
+    }
+    return String(val);
+  }
+
+  function buildHeaderHtml(cust, co, sum, logoSrc) {
+    var logoHtml = logoSrc ? ('<img src="' + logoSrc + '" alt="PENERSA" />') : ('<strong>' + escHtml(co.ad) + '</strong>');
+    return (
+      '<div class="pen100-a4-hdr">' +
+        '<div class="pen100-a4-hdr-top">' +
+          (logoSrc
+            ? '<div class="pen100-a4-logo-box">' + logoHtml + '</div>'
+            : '<div class="pen100-a4-company" style="text-align:left;width:100%;"><div class="co-name">' + escHtml(co.ad) + '</div><div>' + escHtml(co.adres) + '</div><div>' + (co.tel ? 'Tel: ' + escHtml(co.tel) : '') + (co.eposta ? ' · ' + escHtml(co.eposta) : '') + '</div></div>'
+          ) +
+        '</div>' +
+        '<div class="pen100-a4-meta-row">' +
+          '<table class="pen100-meta-tbl">' +
+            '<tr><td class="lbl">Sipariş Bilgisi</td><td>' + escHtml(cust.jobNo ? (cust.jobNo + '  ' + cust.name) : cust.name) + '</td></tr>' +
+            '<tr><td class="lbl">Müşteri Bilgisi</td><td><strong>' + escHtml(cust.name) + '</strong></td></tr>' +
+            (cust.address ? '<tr><td class="lbl">Adres</td><td>' + escHtml(cust.address) + '</td></tr>' : '') +
+            ((cust.phone || cust.city) ? '<tr><td class="lbl">Telefon / Şehir</td><td>' + escHtml([cust.phone, cust.city].filter(Boolean).join('  ·  ')) + '</td></tr>' : '') +
+            '<tr><td class="lbl">Sipariş Tarihi</td><td>' + escHtml(formatDateTr(cust.drawDate)) + '</td></tr>' +
+            (cust.deliveryDate ? '<tr><td class="lbl">Montaj Tarihi</td><td>' + escHtml(formatDateTr(cust.deliveryDate)) + '</td></tr>' : '') +
+          '</table>' +
+          '<table class="pen100-sum-tbl">' +
+            '<tr><td class="lbl">Pencere</td><td class="val">' + sum.pencere + '</td><td class="lbl" style="padding-left:10px;">Poz Adet</td><td class="val">' + sum.pozAdet + '</td></tr>' +
+            '<tr><td class="lbl">Kapı</td><td class="val">' + sum.kapi + '</td><td class="lbl" style="padding-left:10px;">Toplam Adet</td><td class="val">' + sum.toplamAdet + '</td></tr>' +
+            '<tr><td class="lbl">Sürme</td><td class="val">' + sum.surme + '</td><td class="lbl" style="padding-left:10px;">Toplam Alan</td><td class="val">' + sum.toplamM2.toFixed(2) + ' m²</td></tr>' +
+          '</table>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function collectCards(items) {
+    // Ensure Toplu Resim grid is rendered so SVGs are fresh & identical to main app
+    try {
+      if (typeof renderTopluResimTab === 'function') renderTopluResimTab();
+    } catch (e) {}
+
+    var grid = document.getElementById('topluResimGrid');
+    var cards = [];
+    if (!grid) return cards;
+
+    var rawNodes = grid.querySelectorAll('.toplu-resim-chain-card, .toplu-resim-card');
+    rawNodes.forEach(function (node) {
+      var isChain = node.classList.contains('toplu-resim-chain-card');
+      var svgEl = node.querySelector('svg');
+      if (!svgEl) return;
+
+      var titleText = '';
+      var subText = '';
+      var wMm = 1200;
+      var hMm = 1200;
+      var adet = 1;
+
+      if (isChain) {
+        var hdr = node.querySelector('.toplu-resim-chain-hdr');
+        if (hdr) {
+          var hdrClone = hdr.cloneNode(true);
+          var btns = hdrClone.querySelectorAll('button, select, input, label');
+          for (var bi = 0; bi < btns.length; bi++) btns[bi].remove();
+          titleText = hdrClone.textContent.replace(/\s+/g, ' ').trim();
+        } else {
+          titleText = 'Birleşik Cephe';
+        }
+        wMm = Number(svgEl.getAttribute('data-chain-w')) || 0;
+        hMm = Number(svgEl.getAttribute('data-chain-h')) || 0;
+        if (!wMm || !hMm) {
+          var vb = (svgEl.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+          if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) {
+            wMm = Math.round(vb[2] * 3);
+            hMm = Math.round(vb[3] * 3);
+          } else {
+            wMm = 2400; hMm = 1800;
+          }
+        }
+      } else {
+        var itemId = svgEl.getAttribute('data-tr-thumb-id');
+        var found = null;
+        if (itemId) {
+          for (var i = 0; i < items.length; i++) {
+            if (String(items[i].id) === String(itemId)) { found = items[i]; break; }
+          }
+        }
+        if (found) {
+          adet = Math.max(1, Number(found.adet) || 1);
+          wMm = Math.max(200, Number(found.en) || 1200);
+          hMm = Math.max(200, Number(found.boy) || 1200);
+          var sysName = '';
+          try {
+            if (typeof getItemSeriesKey === 'function' && typeof getProfileSystemPreset === 'function') {
+              var pr = getProfileSystemPreset(getItemSeriesKey(found));
+              if (pr && pr.label) sysName = pr.label;
+            }
+          } catch (e) {}
+          titleText = 'Poz: ' + (found.poz || '') + ' - ' + adet + ' Ad. (' + wMm + '×' + hMm + ' mm)';
+          subText = [sysName, found.camTipi || '', found.renk || ''].filter(Boolean).join(' · ');
+        } else {
+          var chdr = node.querySelector('.toplu-resim-card-hdr');
+          titleText = chdr ? chdr.textContent.replace(/\s+/g, ' ').trim() : 'Poz';
+        }
+      }
+
+      cards.push({
+        isChain: isChain,
+        title: titleText,
+        sub: subText,
+        wMm: Math.max(200, wMm),
+        hMm: Math.max(200, hMm),
+        svgHtml: svgEl.outerHTML
+      });
+    });
+
+    return cards;
+  }
+
+  function cropSvgTight(svgEl) {
+    try {
+      // Temporarily mount offscreen to measure exact tight bounding box of drawing + dimension lines
+      var host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-99999px;top:-99999px;width:900px;height:900px;visibility:hidden;pointer-events:none;';
+      var clone = svgEl.cloneNode(true);
+      clone.removeAttribute('class');
+      clone.setAttribute('width', '900');
+      clone.setAttribute('height', '900');
+      host.appendChild(clone);
+      document.body.appendChild(host);
+      var bb = clone.getBBox();
+      document.body.removeChild(host);
+      if (bb && bb.width > 10 && bb.height > 10) {
+        var pad = Math.max(bb.width, bb.height) * 0.025;
+        var vx = bb.x - pad;
+        var vy = bb.y - pad;
+        var vw = bb.width + pad * 2;
+        var vh = bb.height + pad * 2;
+        var out = svgEl.cloneNode(true);
+        out.removeAttribute('class');
+        out.setAttribute('viewBox', vx.toFixed(1) + ' ' + vy.toFixed(1) + ' ' + vw.toFixed(1) + ' ' + vh.toFixed(1));
+        out.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        out.style.width = '100%';
+        out.style.height = '100%';
+        return { svgHtml: out.outerHTML, ratio: vw / Math.max(1, vh) };
+      }
+    } catch (e) {}
+    return { svgHtml: svgEl.outerHTML, ratio: 1.2 };
+  }
+
+  function renderPages(zoomOverride) {
+    var items = getActiveItems();
+    var zoomPct = zoomOverride != null ? zoomOverride : (Number(zoomRange.value) || 85);
+    var scale = zoomPct / 100;
+    zoomLabel.textContent = '%' + zoomPct;
+
+    var colsMode = colsSel.value || 'auto';
+    var trueScale = !!trueScaleChk.checked;
+    var isBw = !!bwChk.checked;
+
+    var rawCards = collectCards(items);
+    stage.innerHTML = '';
+
+    var co = getCompanyInfo();
+    var cust = getCustomerInfo(items);
+    var sum = computeSummary(items);
+    var logoSrc = getLogoSrc();
+
+    if (!rawCards.length) {
+      var emptyPage = document.createElement('div');
+      emptyPage.className = 'pen100-a4-page';
+      emptyPage.innerHTML = buildHeaderHtml(cust, co, sum, logoSrc) +
+        '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px;">' +
+        'Seçili müşteride çizim bulunamadı.</div>';
+      stage.appendChild(emptyPage);
+      pageCounter.textContent = '1 / 1';
+      return 1;
+    }
+
+    // Crop every SVG tightly around its actual frame + dimension labels so ZERO empty margins exist!
+    var liveGrid = document.getElementById('topluResimGrid');
+    var liveSvgs = liveGrid ? Array.prototype.slice.call(liveGrid.querySelectorAll('.toplu-resim-chain-card svg, .toplu-resim-card svg')) : [];
+    var cards = rawCards.map(function (c, idx) {
+      var cropped = liveSvgs[idx] ? cropSvgTight(liveSvgs[idx]) : { svgHtml: c.svgHtml, ratio: c.wMm / Math.max(1, c.hMm) };
+      return {
+        isChain: c.isChain,
+        title: c.title,
+        sub: c.sub,
+        wMm: c.wMm,
+        hMm: c.hMm,
+        svgHtml: cropped.svgHtml,
+        ratio: Math.max(0.28, Math.min(4.2, cropped.ratio))
+      };
+    });
+
+    // Usable A4 inner space in px (96dpi: 1mm = 3.7795px)
+    var MM_PX = 3.7795;
+    var innerW = Math.floor((210 - 22) * MM_PX); // ~710px
+    var pageH = Math.floor(297 * MM_PX);        // ~1122px
+    var padY = Math.floor(20 * MM_PX);          // ~75px
+    var footerH = 26;
+    var hdrH = 142;
+    var rowGap = 9;
+    var colGap = 12;
+
+    // Determine reference px/mm so wide windows get wider space & narrow doors stay compact (Technosoft style!)
+    var measured = [];
+    if (colsMode !== 'auto') {
+      var cols = Math.max(1, Math.min(4, Number(colsMode) || 2));
+      var slotW = (innerW - colGap * (cols - 1)) / cols;
+      measured = cards.map(function (c) {
+        var drawW = Math.round(slotW * Math.min(1, 0.72 + 0.28 * scale));
+        if (c.isChain && cols >= 2) drawW = innerW;
+        var drawH = Math.round(Math.max(58, Math.min(420 * scale, drawW / c.ratio)));
+        drawW = Math.round(drawH * c.ratio);
+        var titleH = c.sub ? 26 : 15;
+        return { card: c, w: Math.min(innerW, Math.max(drawW, 95)), drawW: drawW, drawH: drawH, totalH: drawH + titleH };
+      });
+    } else {
+      // Automatic natural packing: base height driven by scale slider, width follows exact cropped SVG aspect ratio!
+      var maxMmH = Math.max.apply(null, cards.map(function (c) { return c.hMm; })) || 2000;
+      var targetBaseH = 225 * scale; // at %100 -> ~225px tall drawings (huge & super readable!)
+      measured = cards.map(function (c) {
+        var drawH;
+        if (trueScale) {
+          // Proportional to real physical height, with floor so small transom windows stay crystal clear
+          var mmFactor = Math.max(0.42, Math.min(1.18, c.hMm / maxMmH));
+          drawH = targetBaseH * (0.30 + 0.70 * mmFactor);
+        } else {
+          drawH = targetBaseH;
+        }
+        var drawW = drawH * c.ratio;
+        // Clamp any ultra-wide unit to innerW
+        if (drawW > innerW) {
+          drawW = innerW;
+          drawH = drawW / c.ratio;
+        }
+        var titleH = c.sub ? 26 : 15;
+        var cardW = Math.max(drawW, 108);
+        return {
+          card: c,
+          w: Math.min(innerW, Math.round(cardW)),
+          drawW: Math.round(drawW),
+          drawH: Math.round(Math.max(52, drawH)),
+          totalH: Math.round(Math.max(52, drawH) + titleH)
+        };
+      });
+    }
+
+    // Pack into compact horizontal rows (NO wasted column boxes!)
+    var rows = [];
+    var curRow = [];
+    var curRowW = 0;
+    measured.forEach(function (m) {
+      var needW = curRow.length ? (m.w + colGap) : m.w;
+      if (curRow.length && (curRowW + needW > innerW + 2)) {
+        rows.push(curRow);
+        curRow = [m];
+        curRowW = m.w;
+      } else {
+        curRow.push(m);
+        curRowW += needW;
+      }
+    });
+    if (curRow.length) rows.push(curRow);
+
+    // Paginate rows cleanly across A4 pages
+    var pages = [[]];
+    var curY = 0;
+    var capFirst = pageH - padY - hdrH - footerH - 8;
+    var capNext = pageH - padY - footerH - 26;
+
+    rows.forEach(function (row) {
+      var rowH = Math.max.apply(null, row.map(function (m) { return m.totalH; })) + rowGap;
+      var cap = pages.length === 1 ? capFirst : capNext;
+      if (pages[pages.length - 1].length > 0 && curY + rowH > cap) {
+        pages.push([row]);
+        curY = rowH;
+      } else {
+        pages[pages.length - 1].push(row);
+        curY += rowH;
+      }
+    });
+
+    var totalPages = pages.length;
+    pages.forEach(function (pageRows, pIdx) {
+      var pageEl = document.createElement('div');
+      pageEl.className = 'pen100-a4-page' + (isBw ? ' pen100-bw' : '');
+
+      var html = '';
+      if (pIdx === 0) {
+        html += buildHeaderHtml(cust, co, sum, logoSrc);
+      } else {
+        html += '<div style="font-size:9px;font-weight:700;color:#334155;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin-bottom:6px;display:flex;justify-content:space-between;">' +
+          '<span>' + escHtml(cust.name) + ' — Toplu Doğrama Çizimleri (devamı)</span>' +
+          '<span>' + escHtml(formatDateTr(cust.drawDate)) + '</span></div>';
+      }
+
+      html += '<div class="pen100-a4-body">';
+      pageRows.forEach(function (row) {
+        html += '<div class="pen100-row">';
+        row.forEach(function (m) {
+          html +=
+            '<div class="pen100-card" style="width:' + m.w + 'px;">' +
+              '<div class="pen100-card-title">' + escHtml(m.card.title) + '</div>' +
+              (m.card.sub ? '<div class="pen100-card-sub">' + escHtml(m.card.sub) + '</div>' : '') +
+              '<div class="pen100-card-svg-wrap" style="width:' + m.drawW + 'px;height:' + m.drawH + 'px;">' +
+                m.card.svgHtml +
+              '</div>' +
+            '</div>';
+        });
+        html += '</div>';
+      });
+      html += '</div>';
+
+      html +=
+        '<div class="pen100-a4-footer">' +
+          '<span>' + escHtml(co.ad) + ' · B34</span>' +
+          '<span class="pen100-page-badge">' + (pIdx + 1) + ' / ' + totalPages + '</span>' +
+        '</div>';
+
+      pageEl.innerHTML = html;
+      stage.appendChild(pageEl);
+    });
+
+    pageCounter.textContent = '1 / ' + totalPages;
+    if (pageCounterWrap) {
+      pageCounterWrap.style.borderColor = totalPages === 1 ? '#10b981' : '#f59e0b';
+      pageCounter.style.color = totalPages === 1 ? '#6ee7b7' : '#fcd34d';
+    }
+    return totalPages;
+  }
+
+  function fitOnePage() {
+    var z = 135;
+    while (z >= 35) {
+      var pc = renderPages(z);
+      if (pc <= 1) {
+        zoomRange.value = String(z);
+        zoomLabel.textContent = '%' + z;
+        return;
+      }
+      z -= 5;
+    }
+    zoomRange.value = '35';
+    zoomLabel.textContent = '%35';
+  }
+
+  function openSheet() {
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    renderPages();
+  }
+
+  function closeSheet() {
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+
+  openBtn.addEventListener('click', openSheet);
+  closeBtn.addEventListener('click', closeSheet);
+  zoomRange.addEventListener('input', function () { renderPages(); });
+  zoomMinus.addEventListener('click', function () {
+    var v = Math.max(35, (Number(zoomRange.value) || 85) - 5);
+    zoomRange.value = String(v);
+    renderPages(v);
+  });
+  zoomPlus.addEventListener('click', function () {
+    var v = Math.min(135, (Number(zoomRange.value) || 85) + 5);
+    zoomRange.value = String(v);
+    renderPages(v);
+  });
+  fitOneBtn.addEventListener('click', fitOnePage);
+  colsSel.addEventListener('change', function () { renderPages(); });
+  trueScaleChk.addEventListener('change', function () { renderPages(); });
+  bwChk.addEventListener('change', function () { renderPages(); });
+
+  printBtn.addEventListener('click', function () {
+    document.body.classList.add('printing-pen100-a4-sheet');
+    setTimeout(function () {
+      window.print();
+      setTimeout(function () {
+        document.body.classList.remove('printing-pen100-a4-sheet');
+      }, 400);
+    }, 80);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && overlay.classList.contains('open')) {
+      closeSheet();
+    }
+  });
 })();
 </script>
 
