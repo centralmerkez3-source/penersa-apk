@@ -3547,14 +3547,13 @@
           </div>
 
           <!-- A12/PEN01: 4 Sekmeli Sol Panel Navigasyonu (Varsayılan Sekmesi Dahil) -->
-          <div id="studioSubTabsNav" class="grid grid-cols-4 gap-1 rounded-lg bg-slate-100 p-1 border border-slate-200 text-[11px]">
-            <button type="button" data-studio-subtab="olcu" class="px-1.5 py-1.5 rounded-md font-bold bg-blue-600 text-white shadow-sm transition">📐 Ölçü</button>
-            <button type="button" data-studio-subtab="seri" class="px-1.5 py-1.5 rounded-md font-semibold text-slate-700 hover:bg-white transition">🎨 Seri / Cam</button>
+          <div id="studioSubTabsNav" class="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1 border border-slate-200 text-[11px]">
+            <button type="button" data-studio-subtab="seri" class="px-1.5 py-1.5 rounded-md font-bold bg-blue-600 text-white shadow-sm transition">🎨 Seri / Cam</button>
             <button type="button" data-studio-subtab="kasa" class="px-1.5 py-1.5 rounded-md font-semibold text-slate-700 hover:bg-white transition">⚙️ Kasa & Etek</button>
             <button type="button" data-studio-subtab="varsayilan" class="px-1.5 py-1.5 rounded-md font-semibold text-amber-800 hover:bg-amber-50 transition">⭐ Varsayılan</button>
           </div>
 
-          <div id="studioSubTab_olcu" class="space-y-2.5">
+          <div id="studioSubTab_olcu" class="hidden space-y-2.5">
           <div id="studioTemplatesBar" class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-2 py-1.5 space-y-1">
             <div class="flex items-center justify-between gap-1 text-[10px]">
               <span class="font-bold text-emerald-950">⚡ Hazır Çizim Şablonları</span>
@@ -4631,6 +4630,12 @@
             <div draggable="true" data-drag-tool="mode:kanat:cift_sag" class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-800 font-semibold cursor-grab shadow-sm select-none" title="Sağ çift açılım (vasistaslı)">
               <span>◁△</span><span>Çift Aç. Sağ</span>
             </div>
+            <div draggable="true" data-drag-tool="mode:kanat:ceksur_sol" class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-teal-400 bg-teal-50 hover:bg-teal-100 text-teal-900 font-bold cursor-grab shadow-sm select-none" title="Volkswagen Çek-Sür (Sola)">
+              <span>←△</span><span>Çek-Sür Sol</span>
+            </div>
+            <div draggable="true" data-drag-tool="mode:kanat:ceksur_sag" class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-teal-400 bg-teal-50 hover:bg-teal-100 text-teal-900 font-bold cursor-grab shadow-sm select-none" title="Volkswagen Çek-Sür (Sağa)">
+              <span>△→</span><span>Çek-Sür Sağ</span>
+            </div>
             <div draggable="true" data-drag-tool="mode:kanat:vasistas" class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-sky-300 bg-white hover:bg-sky-50 text-sky-800 font-semibold cursor-grab shadow-sm select-none" title="Üstten vasistas açılım">
               <span>△</span><span>Vasistas</span>
             </div>
@@ -4688,6 +4693,8 @@
           <button type="button" draggable="true" data-pal-tool="mode:kanat:tek_sag" class="pen03-pal-btn cursor-grab active:cursor-grabbing" title="Tıklayın veya bölmeye sürükleyin">◁ Tek Sağ</button>
           <button type="button" draggable="true" data-pal-tool="mode:kanat:cift_sol" class="pen03-pal-btn cursor-grab active:cursor-grabbing" title="Tıklayın veya bölmeye sürükleyin">▷△ Çift Sol</button>
           <button type="button" draggable="true" data-pal-tool="mode:kanat:cift_sag" class="pen03-pal-btn cursor-grab active:cursor-grabbing" title="Tıklayın veya bölmeye sürükleyin">◁△ Çift Sağ</button>
+          <button type="button" draggable="true" data-pal-tool="mode:kanat:ceksur_sol" class="pen03-pal-btn cursor-grab active:cursor-grabbing border-teal-400 bg-teal-50 text-teal-900 font-bold" title="Volkswagen Çek-Sür Sola — Tıklayın veya bölmeye sürükleyin">←△ Çek-Sür Sol</button>
+          <button type="button" draggable="true" data-pal-tool="mode:kanat:ceksur_sag" class="pen03-pal-btn cursor-grab active:cursor-grabbing border-teal-400 bg-teal-50 text-teal-900 font-bold" title="Volkswagen Çek-Sür Sağa — Tıklayın veya bölmeye sürükleyin">△→ Çek-Sür Sağ</button>
           <button type="button" draggable="true" data-pal-tool="mode:kanat:vasistas" class="pen03-pal-btn cursor-grab active:cursor-grabbing" title="Tıklayın veya bölmeye sürükleyin">△ Vasistas</button>
           <button type="button" draggable="true" data-pal-tool="mode:kapi:tek_sol" class="pen03-pal-btn cursor-grab active:cursor-grabbing" title="Tıklayın veya bölmeye sürükleyin">🚪 Kapı</button>
           <button type="button" draggable="true" data-pal-tool="mode:cam_kapi:tek_sol" class="pen03-pal-btn cursor-grab active:cursor-grabbing" title="Tıklayın veya bölmeye sürükleyin">🚪 Cam Kapı</button>
@@ -12457,6 +12464,27 @@
       if (style === 'vasistas' || style === 'cift_sol' || style === 'cift_sag') {
         addPoly(`${x},${y + h} ${x + w / 2},${y} ${x + w},${y + h}`, '#0284c7', style === 'vasistas' ? '4,3' : '2,2');
       }
+      if (style === 'ceksur_sol' || style === 'ceksur_sag') {
+        // Volkswagen Çek-Sür: alt vasistas kırılma + yatay sürme ok sembolü
+        const col = bw ? '#111827' : '#0284c7';
+        const colArr = bw ? '#000000' : '#0f766e';
+        g.appendChild(svgEl('polyline', {
+          points: `${x},${y + h} ${x + w / 2},${y} ${x + w},${y + h}`,
+          fill: 'none', stroke: col, 'stroke-width': 1.0, 'stroke-dasharray': '2,2'
+        }));
+        const my = y + h * 0.56;
+        const ax1 = x + w * 0.22;
+        const ax2 = x + w * 0.78;
+        g.appendChild(svgEl('line', { x1: ax1, y1: my, x2: ax2, y2: my, stroke: colArr, 'stroke-width': 2.0 }));
+        const tipX = style === 'ceksur_sol' ? ax1 : ax2;
+        const dir = style === 'ceksur_sol' ? 1 : -1;
+        g.appendChild(svgEl('polyline', {
+          points: `${tipX + dir * 7},${my - 5} ${tipX},${my} ${tipX + dir * 7},${my + 5}`,
+          fill: 'none', stroke: colArr, 'stroke-width': 2.0, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        }));
+        const ry = y + h - Math.min(12, h * 0.1);
+        g.appendChild(svgEl('line', { x1: x + w * 0.12, y1: ry, x2: x + w * 0.88, y2: ry, stroke: colArr, 'stroke-width': 1.1, 'stroke-dasharray': '4,2' }));
+      }
     }
 
     function isBwOutput() {
@@ -13456,7 +13484,7 @@
             const hOpts = { scale, sx, sy, sw, sh, inset, botInset };
             if (cell.openStyle === 'vasistas') {
               drawSashHandle(g, sx + sw * 0.5, sy + hPad, sh, 'top', cell.handleType || getDefaultHandleForMode(cell.mode), hOpts);
-            } else if (cell.openStyle === 'tek_sag' || cell.openStyle === 'cift_sag') {
+            } else if (cell.openStyle === 'tek_sag' || cell.openStyle === 'cift_sag' || cell.openStyle === 'ceksur_sag') {
               drawSashHandle(g, sx + hPad, sy + sh * 0.5, sh, 'left', cell.handleType || getDefaultHandleForMode(cell.mode), hOpts);
             } else {
               drawSashHandle(g, sx + sw - hPad, sy + sh * 0.5, sh, 'right', cell.handleType || getDefaultHandleForMode(cell.mode), hOpts);
@@ -13484,7 +13512,7 @@
           });
           drawSineklikOverlay(g, sx + 2, sy + 2, sw - 4, sh - 4, cell.sineklikType, isBW);
 
-          const shortTag = cell.savioActive ? 'Savyo' : (cell.openStyle === 'vasistas' ? 'Vasistas' : cell.openStyle.startsWith('cift') ? 'Çift Aç.' : 'Tek Aç.');
+          const shortTag = cell.savioActive ? 'Savyo' : (cell.openStyle === 'vasistas' ? 'Vasistas' : cell.openStyle.startsWith('ceksur') ? 'Çek-Sür' : cell.openStyle.startsWith('cift') ? 'Çift Aç.' : 'Tek Aç.');
           const hasMultiPanes = !!(cell.paneGrid && cell.paneGrid.length > 1);
           g.appendChild(svgEl('text', {
             x: sx + 8, y: sy + 12, fill: strokeCol, 'font-size': 8.5, 'font-weight': 700
@@ -13559,7 +13587,7 @@
                 const shOpts = { scale, sx: ssx, sy: ssy, sw: ssw, sh: ssh, inset, botInset };
                 if (sub.openStyle === 'vasistas') {
                   drawSashHandle(sg, ssx + ssw * 0.5, ssy + shPad, ssh, 'top', sub.handleType || getDefaultHandleForMode(sub.mode), shOpts);
-                } else if (sub.openStyle === 'tek_sag' || sub.openStyle === 'cift_sag') {
+                } else if (sub.openStyle === 'tek_sag' || sub.openStyle === 'cift_sag' || sub.openStyle === 'ceksur_sag') {
                   drawSashHandle(sg, ssx + shPad, ssy + ssh * 0.5, ssh, 'left', sub.handleType || getDefaultHandleForMode(sub.mode), shOpts);
                 } else {
                   drawSashHandle(sg, ssx + ssw - shPad, ssy + ssh * 0.5, ssh, 'right', sub.handleType || getDefaultHandleForMode(sub.mode), shOpts);
@@ -14455,6 +14483,9 @@
 
     function loadItemToEditor(item, opts = {}) {
       setPageView('editor');
+      if (window.innerWidth < 1024 && typeof window.__setMobileView === 'function') {
+        window.__setMobileView('drawing');
+      }
       setEditMode(item);
       const st = item.state;
       if (!st) return;
@@ -15825,6 +15856,9 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
       } else if (activeCustomerFilter) {
         els.activeCustomerName.textContent = activeCustomerFilter;
         els.activeCustomerBar.classList.remove('hidden');
+        if (els.inMusteri && activeCustomerFilter !== 'Belirtilmemiş' && editingItemId === null) {
+          els.inMusteri.value = activeCustomerFilter;
+        }
       } else {
         els.activeCustomerBar.classList.add('hidden');
       }
@@ -20936,7 +20970,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
             switchBottomTab('kesim');
           }
           if (window.innerWidth < 1024 && typeof window.__setMobileView === 'function') {
-            window.__setMobileView('form');
+            window.__setMobileView('drawing');
           }
 
         }
@@ -22487,7 +22521,8 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
     }
 
     function startNewPoz(skipAutoSave = false) {
-      const curMusteri = (els.inMusteri ? els.inMusteri.value.trim() : '') || activeCustomerFilter || '';
+      const _actCustClean = (!isNewCustomerMode && activeCustomerFilter && activeCustomerFilter !== 'Belirtilmemiş') ? activeCustomerFilter.trim() : '';
+      const curMusteri = _actCustClean || (els.inMusteri ? els.inMusteri.value.trim() : '') || '';
       const curRenk = els.inRenk ? els.inRenk.value : 'eloksal_mat';
       const curRenkOzel = els.inRenkOzel ? els.inRenkOzel.value : '';
       const curRenkHex = els.inRenkHex ? els.inRenkHex.value : '#94a3b8';
@@ -22502,6 +22537,9 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         }
       }
       setPageView('editor');
+      if (window.innerWidth < 1024 && typeof window.__setMobileView === 'function') {
+        window.__setMobileView('drawing');
+      }
       pushHistory();
       setEditMode(null);
       const nextPoz = getNextPozNumber();
@@ -22565,6 +22603,9 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
 
     function startNewCustomer() {
       setPageView('editor');
+      if (window.innerWidth < 1024 && typeof window.__setMobileView === 'function') {
+        window.__setMobileView('drawing');
+      }
       pushHistory();
       setEditMode(null);
       isNewCustomerMode = true;
@@ -25430,6 +25471,13 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
 
     let lastExplicitSaveSig = '';
     function saveCurrentFormToCutList(silent = false, afterSaveAction = null) {
+      if (editingItemId === null && !isNewCustomerMode && activeCustomerFilter && activeCustomerFilter !== 'Belirtilmemiş' && els.inMusteri) {
+        const _inNorm = (els.inMusteri.value || '').trim().toLocaleLowerCase('tr-TR');
+        const _actNorm = activeCustomerFilter.trim().toLocaleLowerCase('tr-TR');
+        if (_inNorm !== _actNorm) {
+          els.inMusteri.value = activeCustomerFilter.trim();
+        }
+      }
       const _rawCustVal = (els.inMusteri ? els.inMusteri.value : '').trim();
       const _normCustVal = _rawCustVal.toLocaleLowerCase('tr-TR');
       if (!_rawCustVal || _normCustVal === 'yeni müşteri' || _normCustVal === 'yeni musteri' || _normCustVal === 'belirtilmemiş' || _normCustVal === 'belirtilmemis') {
@@ -26643,24 +26691,92 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
             renderDashboard();
           }
         });
+        const openDashItemForEdit = (idOverride, custFallback) => {
+          let targetId = idOverride != null ? Number(idOverride) : (dashSelectedItemId != null ? Number(dashSelectedItemId) : null);
+          let item = (targetId != null && !Number.isNaN(targetId)) ? cutList.find(x => Number(x.id) === targetId) : null;
+          if (!item && dashSelectedCustomer) {
+            item = cutList.find(x => (x.musteri || '').trim() === dashSelectedCustomer) || null;
+          }
+          if (!item && activeCustomerFilter) {
+            item = cutList.find(x => (x.musteri || '').trim() === activeCustomerFilter) || null;
+          }
+          if (!item && cutList.length > 0 && dashSelectedItemId != null) {
+            item = cutList.find(x => String(x.id) === String(dashSelectedItemId)) || null;
+          }
+          if (item) {
+            loadItemToEditor(item);
+            return true;
+          }
+          if (custFallback) {
+            enterDrawingStudio(custFallback, targetId);
+            return true;
+          }
+          return false;
+        };
+        const bindDoubleTap = (el, onDouble) => {
+          if (!el || el.dataset.b29DblBound === '1') return;
+          el.dataset.b29DblBound = '1';
+          let lastTapAt = 0;
+          let lastX = 0;
+          let lastY = 0;
+          let startX = 0;
+          let startY = 0;
+          el.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches.length === 1) {
+              startX = e.touches[0].clientX;
+              startY = e.touches[0].clientY;
+            }
+          }, { passive: true });
+          el.addEventListener('touchend', (e) => {
+            if (!e.changedTouches || e.changedTouches.length !== 1) return;
+            const t = e.changedTouches[0];
+            if (Math.hypot(t.clientX - startX, t.clientY - startY) > 18) return;
+            const now = Date.now();
+            if (now - lastTapAt > 40 && now - lastTapAt < 420 && Math.hypot(t.clientX - lastX, t.clientY - lastY) < 48) {
+              lastTapAt = 0;
+              e.preventDefault();
+              onDouble(e);
+            } else {
+              lastTapAt = now;
+              lastX = t.clientX;
+              lastY = t.clientY;
+            }
+          }, { passive: false });
+          el.addEventListener('dblclick', (e) => {
+            onDouble(e);
+          });
+        };
         tbody.addEventListener('dblclick', (e) => {
           const itemTr = e.target.closest('tr[data-dash-item-id]');
           if (itemTr) {
-            const id = Number(itemTr.getAttribute('data-dash-item-id'));
-            const item = cutList.find(x => x.id === id);
-            if (item) loadItemToEditor(item);
-            else enterDrawingStudio(itemTr.getAttribute('data-dash-item-cust'), id);
+            openDashItemForEdit(itemTr.getAttribute('data-dash-item-id'), itemTr.getAttribute('data-dash-item-cust'));
           }
         });
+        let lastRowTapId = null, lastRowTapAt = 0;
+        tbody.addEventListener('touchend', (e) => {
+          const itemTr = e.target && e.target.closest ? e.target.closest('tr[data-dash-item-id]') : null;
+          if (!itemTr) return;
+          const rid = itemTr.getAttribute('data-dash-item-id');
+          const now = Date.now();
+          if (lastRowTapId === rid && now - lastRowTapAt > 40 && now - lastRowTapAt < 420) {
+            lastRowTapId = null;
+            lastRowTapAt = 0;
+            e.preventDefault();
+            openDashItemForEdit(rid, itemTr.getAttribute('data-dash-item-cust'));
+          } else {
+            lastRowTapId = rid;
+            lastRowTapAt = now;
+          }
+        }, { passive: false });
         const dashPreviewSvgEl = document.getElementById('dashPreviewSvg');
         if (dashPreviewSvgEl) {
           dashPreviewSvgEl.style.cursor = 'pointer';
           dashPreviewSvgEl.title = 'Pozu düzenlemek için çift tıklayın';
-          dashPreviewSvgEl.addEventListener('dblclick', () => {
-            if (dashSelectedItemId != null) {
-              const item = cutList.find(x => x.id === dashSelectedItemId);
-              if (item) loadItemToEditor(item);
-            }
+          const previewWrap = dashPreviewSvgEl.parentElement || dashPreviewSvgEl;
+          previewWrap.style.touchAction = 'manipulation';
+          dashPreviewSvgEl.style.touchAction = 'manipulation';
+          bindDoubleTap(previewWrap, () => {
+            openDashItemForEdit(null, dashSelectedCustomer || activeCustomerFilter || '');
           });
         }
         const handleDashRightClick = (e) => {
@@ -28198,6 +28314,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         varsayilan: document.getElementById('studioSubTab_varsayilan')
       };
       window.switchStudioSubTab = function(key) {
+        if (key === 'olcu') key = 'seri';
         Object.keys(panels).forEach(k => {
           if (panels[k]) panels[k].classList.toggle('hidden', k !== key);
         });
@@ -28210,6 +28327,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         });
       };
       btns.forEach(b => b.addEventListener('click', () => window.switchStudioSubTab(b.getAttribute('data-studio-subtab'))));
+      window.switchStudioSubTab('seri');
     })();
 
     
@@ -28592,9 +28710,9 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
       <span class="text-base leading-none">👥</span>
       <span class="mt-1">Müşteriler</span>
     </button>
-    <button type="button" onclick="window.__mobileNavClick && window.__mobileNavClick('form')" data-mobile-nav="form" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-blue-600 bg-blue-50 font-bold transition">
-      <span class="text-base leading-none">✏️</span>
-      <span class="mt-1">Ölçü</span>
+    <button type="button" onclick="window.__mobileNavClick && window.__mobileNavClick('form')" data-mobile-nav="form" class="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-lg text-slate-600 transition" title="Seri Kasa Seçimi">
+      <span class="text-base leading-none">🎨</span>
+      <span class="mt-0.5 text-[9.5px] leading-tight text-center">Seri Kasa Seçimi</span>
     </button>
     <button type="button" onclick="window.__mobileNavClick && window.__mobileNavClick('drawing')" data-mobile-nav="drawing" class="flex flex-col items-center justify-center py-1.5 rounded-lg text-slate-600 transition">
       <span class="text-base leading-none">📐</span>
@@ -28775,7 +28893,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         mobileNewPozBtn.addEventListener('click', () => {
           const np = document.getElementById('newPozBtn');
           if (np) np.click();
-          setMobileView('form');
+          setMobileView('drawing');
         });
       }
       if (mobileParamsBtn) {
@@ -40476,7 +40594,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
   #penCariFabBtn {
     position: fixed;
     right: 12px;
-    bottom: 66px;
+    bottom: calc(108px + env(safe-area-inset-bottom, 0px));
     z-index: 9990;
     display: inline-flex;
     align-items: center;
@@ -40979,7 +41097,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
   #penSyncFabBtn {
     position: fixed;
     right: 12px;
-    bottom: 110px;
+    bottom: calc(154px + env(safe-area-inset-bottom, 0px));
     z-index: 9990;
     display: inline-flex;
     align-items: center;
