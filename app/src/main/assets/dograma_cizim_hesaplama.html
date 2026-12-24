@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, viewport-fit=cover" />
-  <title>PENERSA B26 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
+  <title>PENERSA B32 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
         body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -656,7 +656,7 @@
       z-index: 9990;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       padding: 24px 28px;
       overflow-y: auto;
       color: #ffffff;
@@ -1195,7 +1195,9 @@
         padding-bottom: max(28px, env(safe-area-inset-bottom, 28px)) !important;
       }
       #winLauncherOverlay {
-        padding: max(12px, env(safe-area-inset-top, 12px)) 12px max(18px, env(safe-area-inset-bottom, 18px)) 12px !important;
+        display: block !important;
+        justify-content: flex-start !important;
+        padding: max(18px, env(safe-area-inset-top, 18px)) 12px max(28px, env(safe-area-inset-bottom, 28px)) 12px !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch;
       }
@@ -30053,7 +30055,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
               </div>
               <div class="min-w-0">
                 <div class="text-[13px] font-bold text-white">Güncellemeler</div>
-                <div class="text-[10.5px] text-emerald-200/65">B26 yenilikler ve sürüm özeti</div>
+                <div class="text-[10.5px] text-emerald-200/65">B32 yenilikler ve sürüm özeti</div>
               </div>
             </button>
 
