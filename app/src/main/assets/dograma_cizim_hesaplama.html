@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, viewport-fit=cover" />
-  <title>PENERSA B38 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
+  <title>PENERSA B39 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
   <link rel="stylesheet" href="tailwind_compiled.css" />
   <style>
         body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -7772,6 +7772,7 @@
         etek: Math.max(0, Number(els.cEtek.value) || 0),
         cita: Math.max(0, Number(els.cCita.value) || 0),
         cam: numOrDef(els.cCam, 1350, 0),
+        useOptFire: !!(document.getElementById('chkUseOptFire') && document.getElementById('chkUseOptFire').checked),
         firePct: (document.getElementById('chkUseOptFire') && document.getElementById('chkUseOptFire').checked && typeof window.__penersaOptFirePct === 'number' && cutList.length > 0) ? window.__penersaOptFirePct : numOrDef(els.cFirePct, 4, 0),
         iscilikPct: numOrDef(els.cIscilikPct, 20, 0),
         montajM2: numOrDef(els.cMontajM2, 700, 0),
@@ -7844,6 +7845,12 @@
           els.cCam.value = camVal;
           if (els.maliyetCamQuick) els.maliyetCamQuick.value = camVal;
           els.cFirePct.value = c.firePct ?? 4;
+          const _optChkLoad = document.getElementById('chkUseOptFire');
+          if (_optChkLoad) {
+            const _savedOpt = localStorage.getItem('penersa_use_opt_fire_v1');
+            if (_savedOpt === '0' || c.useOptFire === false) _optChkLoad.checked = false;
+            else if (_savedOpt === '1' || c.useOptFire === true) _optChkLoad.checked = true;
+          }
           els.cIscilikPct.value = c.iscilikPct ?? 20;
           els.cMontajM2.value = c.montajM2 ?? 700;
           els.cKarPct.value = c.karPct ?? 50;
@@ -16255,9 +16262,20 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
           const gYrd = sdKpi.groups.find(g => g.key === 'yardimci_profil');
           const gCam = sdKpi.groups.find(g => g.key === 'cam_panel');
           const gAks = sdKpi.groups.find(g => g.key === 'aksesuar_conta');
-          const kpiProfil = (((gAna && gAna.subTotal) || 0) + ((gYrd && gYrd.subTotal) || 0)) * kdvMult;
+          const _gYrdItems = (gYrd && Array.isArray(gYrd.items)) ? gYrd.items : [];
+          const _gYrdCustom = (gYrd && Array.isArray(gYrd.customRows)) ? gYrd.customRows : [];
+          let _destekSub = 0, _otherYrdSub = 0;
+          _gYrdItems.concat(_gYrdCustom).forEach(r => {
+            const _rc = String((r && (r.stockCode || r.code)) || '').toUpperCase();
+            const _rn = String((r && r.name) || '').toLowerCase();
+            const _rt = Number(r && r.totalPrice) || 0;
+            if (_rc.startsWith('DS-') || _rn.includes('destek sac')) _destekSub += _rt;
+            else _otherYrdSub += _rt;
+          });
+          if (_gYrdItems.length === 0 && _gYrdCustom.length === 0) _otherYrdSub = (gYrd && gYrd.subTotal) || 0;
+          const kpiProfil = (((gAna && gAna.subTotal) || 0) + _otherYrdSub) * kdvMult;
           const kpiCam = ((gCam && gCam.subTotal) || 0) * kdvMult;
-          const kpiAks = ((gAks && gAks.subTotal) || 0) * kdvMult;
+          const kpiAks = (((gAks && gAks.subTotal) || 0) + _destekSub) * kdvMult;
           const kpiKg = ((gAna && gAna.subKg) || 0) + ((gYrd && gYrd.subKg) || 0);
           const kpiFire = (sdKpi.sumFire || 0) * kdvMult;
           const kpiIsc = (sdKpi.sumIscilik || 0) * kdvMult;
@@ -28081,9 +28099,25 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
     // A11: 6m Optimizasyon Fire Checkbox Listener
     const chkUseOptFireEl = document.getElementById('chkUseOptFire');
     if (chkUseOptFireEl) {
+      try {
+        const _sfInit = localStorage.getItem('penersa_use_opt_fire_v1');
+        if (_sfInit === '0') chkUseOptFireEl.checked = false;
+        else if (_sfInit === '1') chkUseOptFireEl.checked = true;
+      } catch (_) {}
       chkUseOptFireEl.addEventListener('change', () => {
+        try { localStorage.setItem('penersa_use_opt_fire_v1', chkUseOptFireEl.checked ? '1' : '0'); } catch (_) {}
         if (chkUseOptFireEl.checked && typeof renderOptimizasyonTab === 'function') renderOptimizasyonTab();
+        if (typeof saveCosts === 'function') saveCosts();
         renderCutList();
+      });
+    }
+    if (els.cFirePct) {
+      els.cFirePct.addEventListener('input', () => {
+        const _oc = document.getElementById('chkUseOptFire');
+        if (_oc && _oc.checked) {
+          _oc.checked = false;
+          try { localStorage.setItem('penersa_use_opt_fire_v1', '0'); } catch (_) {}
+        }
       });
     }
 
@@ -30139,7 +30173,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
               </div>
               <div class="min-w-0">
                 <div class="text-[13px] font-bold text-white">Güncellemeler</div>
-                <div class="text-[10.5px] text-emerald-200/65">B38 yenilikler ve sürüm özeti</div>
+                <div class="text-[10.5px] text-emerald-200/65">B39 yenilikler ve sürüm özeti</div>
               </div>
             </button>
 
@@ -41343,6 +41377,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
     'penersa_stock_global_unit_v1',
     'penersa_stock_kgpm_overrides_v1',
     'penersa_stock_qty_overrides_v1',
+    'penersa_use_opt_fire_v1',
     'penersa_company_info_v1'
   ];
 
@@ -41529,7 +41564,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
           localStorage.setItem('penersa_cari_ledger_v1', JSON.stringify({ accounts: accs }));
         } catch (_) {}
       }
-      ['penersa_dograma_costs_v1','penersa_dograma_params_v1','penersa_stock_price_overrides_v1','penersa_stock_calc_mode_v1','penersa_stock_row_opt_v1','penersa_stock_row_barlen_v1','penersa_stock_global_unit_v1','penersa_stock_kgpm_overrides_v1','penersa_stock_qty_overrides_v1','penersa_company_info_v1'].forEach(function(k) {
+      ['penersa_dograma_costs_v1','penersa_dograma_params_v1','penersa_stock_price_overrides_v1','penersa_stock_calc_mode_v1','penersa_stock_row_opt_v1','penersa_stock_row_barlen_v1','penersa_stock_global_unit_v1','penersa_stock_kgpm_overrides_v1','penersa_stock_qty_overrides_v1','penersa_use_opt_fire_v1','penersa_company_info_v1'].forEach(function(k) {
         if (typeof inc[k] === 'string' && (remoteIsNewer || localStorage.getItem(k) === null)) {
           localStorage.setItem(k, inc[k]);
         }
@@ -42476,7 +42511,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
 
       html +=
         '<div class="pen100-a4-footer">' +
-          '<span>' + escHtml(co.ad) + ' · B38</span>' +
+          '<span>' + escHtml(co.ad) + ' · B39</span>' +
           '<span class="pen100-page-badge">' + (pIdx + 1) + ' / ' + totalPages + '</span>' +
         '</div>';
 
