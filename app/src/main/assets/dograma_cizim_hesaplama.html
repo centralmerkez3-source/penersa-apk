@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, viewport-fit=cover" />
-  <title>PENERSA B36 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
+  <title>PENERSA B37 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
   <link rel="stylesheet" href="tailwind_compiled.css" />
   <style>
         body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -13104,10 +13104,11 @@
         return;
       }
 
-      if (res.shapedGeom) {
+      if (res.shapedGeom && res.shapedGeom.type !== 'kemerli') {
         drawShapedSchematic(res, svg, customColor);
         return;
       }
+      const _isKemerli = !!(res.shapedGeom && res.shapedGeom.type === 'kemerli');
 
       const padT = 36, maxW = 400, maxH = 315;
       const effEn = (scaleOpts && scaleOpts.sharedMaxEn) ? Math.max(res.en, scaleOpts.sharedMaxEn) : res.en;
@@ -13976,6 +13977,49 @@
           }
           prevY = yv;
         });
+      }
+      if (_isKemerli) {
+        const kg = res.shapedGeom;
+        const ry = Math.max(12, Math.min(H - 20, kg.kYuk * scale));
+        const rx = W / 2;
+        const irx = Math.max(6, rx - Math.max(lPx, rPx));
+        const iry = Math.max(6, ry - tPx);
+        const fL = ox + lPx;
+        const fR = ox + W - rPx;
+        // White corner masks hide rectangular top corners outside the arch curve (preserves cell clicks & PDF print)
+        const leftCorner = `M ${ox - 4},${oy - 4} L ${ox + rx + 1},${oy - 4} L ${ox + rx + 1},${oy} A ${rx},${ry} 0 0,0 ${ox},${oy + ry} L ${ox - 4},${oy + ry} Z`;
+        const rightCorner = `M ${ox + rx - 1},${oy - 4} L ${ox + W + 4},${oy - 4} L ${ox + W + 4},${oy + ry} L ${ox + W},${oy + ry} A ${rx},${ry} 0 0,0 ${ox + rx - 1},${oy} Z`;
+        svg.appendChild(svgEl('path', { d: leftCorner, fill: '#ffffff', stroke: 'none', 'pointer-events': 'none' }));
+        svg.appendChild(svgEl('path', { d: rightCorner, fill: '#ffffff', stroke: 'none', 'pointer-events': 'none' }));
+        // Hide inner top straight edge inside the arch area with clean inner background only at top arch band
+        // Draw solid arched top frame ring (outer -> inner with evenodd fill)
+        const archRing =
+          `M ${ox},${oy + ry} A ${rx},${ry} 0 0,1 ${ox + W},${oy + ry} ` +
+          `L ${fR},${oy + ry} A ${irx},${iry} 0 0,0 ${fL},${oy + ry} Z`;
+        svg.appendChild(svgEl('path', {
+          d: archRing,
+          fill: res.etek.ust ? etekFill : col.hex,
+          stroke: res.etek.ust ? etekStroke : col.stroke,
+          'stroke-width': isBW ? 2 : 1.7,
+          'fill-rule': 'evenodd',
+          'pointer-events': 'none'
+        }));
+        // Subtle dashed spring-line guide so users see where the arch ends & flat zone starts
+        svg.appendChild(svgEl('line', {
+          x1: fL, y1: oy + ry, x2: fR, y2: oy + ry,
+          stroke: isBW ? '#475569' : '#1d4ed8',
+          'stroke-width': 0.9,
+          'stroke-dasharray': '4,3',
+          opacity: 0.55,
+          'pointer-events': 'none'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: ox + W + 4, y: oy + ry + 3,
+          fill: isBW ? '#000' : '#1d4ed8',
+          'font-size': 8.5,
+          'font-weight': 700,
+          'pointer-events': 'none'
+        }, `K:${kg.kYuk}`));
       }
       drawKasaTypeBadges();
       applyCadTypography(svg);
@@ -30095,7 +30139,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
               </div>
               <div class="min-w-0">
                 <div class="text-[13px] font-bold text-white">Güncellemeler</div>
-                <div class="text-[10.5px] text-emerald-200/65">B36 yenilikler ve sürüm özeti</div>
+                <div class="text-[10.5px] text-emerald-200/65">B37 yenilikler ve sürüm özeti</div>
               </div>
             </button>
 
@@ -42400,7 +42444,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
 
       html +=
         '<div class="pen100-a4-footer">' +
-          '<span>' + escHtml(co.ad) + ' · B36</span>' +
+          '<span>' + escHtml(co.ad) + ' · B37</span>' +
           '<span class="pen100-page-badge">' + (pIdx + 1) + ' / ' + totalPages + '</span>' +
         '</div>';
 
