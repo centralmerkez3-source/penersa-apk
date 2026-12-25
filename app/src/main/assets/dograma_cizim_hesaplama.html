@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, viewport-fit=cover" />
-  <title>PENERSA B37 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
+  <title>PENERSA B38 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
   <link rel="stylesheet" href="tailwind_compiled.css" />
   <style>
         body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -30139,7 +30139,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
               </div>
               <div class="min-w-0">
                 <div class="text-[13px] font-bold text-white">Güncellemeler</div>
-                <div class="text-[10.5px] text-emerald-200/65">B37 yenilikler ve sürüm özeti</div>
+                <div class="text-[10.5px] text-emerald-200/65">B38 yenilikler ve sürüm özeti</div>
               </div>
             </button>
 
@@ -41450,10 +41450,32 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
   function backupLocalBeforeApply() {
     try { localStorage.setItem(BAK_KEY, JSON.stringify(collectLocalSnapshot())); } catch (_) {}
   }
+  function reloadStockStateFromStorage() {
+    try {
+      var rOv = localStorage.getItem('penersa_stock_price_overrides_v1');
+      if (typeof stockPriceOverrides !== 'undefined') stockPriceOverrides = rOv ? (JSON.parse(rOv) || {}) : {};
+      var rQt = localStorage.getItem('penersa_stock_qty_overrides_v1');
+      if (typeof stockQtyOverrides !== 'undefined') stockQtyOverrides = rQt ? (JSON.parse(rQt) || {}) : {};
+      var rKg = localStorage.getItem('penersa_stock_kgpm_overrides_v1');
+      if (typeof stockKgpmOverrides !== 'undefined') stockKgpmOverrides = rKg ? (JSON.parse(rKg) || {}) : {};
+      var rGu = localStorage.getItem('penersa_stock_global_unit_v1');
+      if (typeof stockGlobalProfileUnit !== 'undefined' && rGu) stockGlobalProfileUnit = rGu;
+      var rCm = localStorage.getItem('penersa_stock_calc_mode_v1');
+      if (typeof stockCalcMode !== 'undefined' && rCm && ['smart','net','optimize'].indexOf(rCm) !== -1) stockCalcMode = rCm;
+      var rRo = localStorage.getItem('penersa_stock_row_opt_v1');
+      if (typeof stockRowOptOverrides !== 'undefined') stockRowOptOverrides = rRo ? (JSON.parse(rRo) || {}) : {};
+      var rBl = localStorage.getItem('penersa_stock_row_barlen_v1');
+      if (typeof stockRowBarLenOverrides !== 'undefined') stockRowBarLenOverrides = rBl ? (JSON.parse(rBl) || {}) : {};
+    } catch (_) {}
+  }
+
   function applySnapshot(snap, mergeMode) {
     if (!snap || typeof snap !== 'object' || !snap.data || typeof snap.data !== 'object') return false;
     backupLocalBeforeApply();
     var inc = snap.data;
+    var remTs = Date.parse(snap.updatedAt || '') || 0;
+    var locTs = Number(localStorage.getItem('penersa_sync_ts_ms') || '0') || 0;
+    var remoteIsNewer = !locTs || remTs >= locTs;
     if (!mergeMode) {
       SYNC_KEYS.forEach(function(k) {
         if (typeof inc[k] === 'string') localStorage.setItem(k, inc[k]);
@@ -41472,7 +41494,9 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
           (remCl.cutList || []).forEach(function(it) {
             if (!it) return;
             var key = String(it.musteri || '').trim() + '|' + String(it.poz || '') + '|' + String(it.id || '');
-            if (!byKey.has(key)) byKey.set(key, it);
+            if (!byKey.has(key) || remoteIsNewer) {
+              byKey.set(key, it);
+            }
           });
           var merged = Array.from(byKey.values());
           var mx = merged.reduce(function(m, x) { return Math.max(m, Number(x && x.id) || 0); }, 0);
@@ -41486,7 +41510,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         try {
           var lm = JSON.parse(localStorage.getItem('penersa_customer_meta_v1') || '{}');
           var rm = JSON.parse(inc.penersa_customer_meta_v1 || '{}');
-          localStorage.setItem('penersa_customer_meta_v1', JSON.stringify(Object.assign({}, rm, lm)));
+          localStorage.setItem('penersa_customer_meta_v1', JSON.stringify(remoteIsNewer ? Object.assign({}, lm, rm) : Object.assign({}, rm, lm)));
         } catch (_) {}
       }
       if (typeof inc.penersa_cari_ledger_v1 === 'string') {
@@ -41498,7 +41522,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
             if (!accs[nm]) { accs[nm] = rc.accounts[nm]; return; }
             var txMap = new Map();
             (accs[nm].txs || []).forEach(function(t) { txMap.set(String(t.id), t); });
-            (rc.accounts[nm].txs || []).forEach(function(t) { if (!txMap.has(String(t.id))) txMap.set(String(t.id), t); });
+            (rc.accounts[nm].txs || []).forEach(function(t) { if (!txMap.has(String(t.id)) || remoteIsNewer) txMap.set(String(t.id), t); });
             accs[nm].total = Math.max(Number(accs[nm].total) || 0, Number(rc.accounts[nm].total) || 0);
             accs[nm].txs = Array.from(txMap.values());
           });
@@ -41506,14 +41530,21 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         } catch (_) {}
       }
       ['penersa_dograma_costs_v1','penersa_dograma_params_v1','penersa_stock_price_overrides_v1','penersa_stock_calc_mode_v1','penersa_stock_row_opt_v1','penersa_stock_row_barlen_v1','penersa_stock_global_unit_v1','penersa_stock_kgpm_overrides_v1','penersa_stock_qty_overrides_v1','penersa_company_info_v1'].forEach(function(k) {
-        if (localStorage.getItem(k) === null && typeof inc[k] === 'string') localStorage.setItem(k, inc[k]);
+        if (typeof inc[k] === 'string' && (remoteIsNewer || localStorage.getItem(k) === null)) {
+          localStorage.setItem(k, inc[k]);
+        }
       });
     }
+    try { localStorage.setItem('penersa_sync_ts_ms', String(Math.max(Date.now(), remTs))); } catch (_) {}
+    reloadStockStateFromStorage();
     try {
       if (typeof loadCutList === 'function') loadCutList();
       if (typeof loadCustomerMeta === 'function') loadCustomerMeta();
       if (typeof renderCutList === 'function') renderCutList();
       if (typeof renderDashboard === 'function') renderDashboard();
+      var _sc = (typeof getCosts === 'function') ? getCosts() : null;
+      if (_sc && typeof renderMaliyetAnalizTab === 'function') renderMaliyetAnalizTab(_sc);
+      if (_sc && typeof renderTeklifTab === 'function') renderTeklifTab(_sc);
     } catch (_) {}
     return true;
   }
@@ -41558,6 +41589,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
   }
 
   function markSynced(cfg, msg) {
+    try { localStorage.setItem('penersa_sync_ts_ms', String(Date.now())); } catch (_) {}
     cfg.lastSync = new Date().toLocaleString('tr-TR');
     saveCfg(cfg);
     refreshCfgUi();
@@ -42444,7 +42476,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
 
       html +=
         '<div class="pen100-a4-footer">' +
-          '<span>' + escHtml(co.ad) + ' · B37</span>' +
+          '<span>' + escHtml(co.ad) + ' · B38</span>' +
           '<span class="pen100-page-badge">' + (pIdx + 1) + ' / ' + totalPages + '</span>' +
         '</div>';
 
