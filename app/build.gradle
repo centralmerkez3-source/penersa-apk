@@ -1,3 +1,44 @@
 plugins {
-    id 'com.android.application' version '8.5.2' apply false
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.penersa.dograma'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.penersa.dograma"
+        minSdk 24
+        targetSdk 34
+        versionCode 277
+        versionName "B37"
+    }
+
+    signingConfigs {
+        penersa {
+            storeFile file("penersa.keystore")
+            storePassword "penersa123"
+            keyAlias "penersa"
+            keyPassword "penersa123"
+        }
+    }
+
+    buildTypes {
+        debug {
+        }
+        release {
+            signingConfig signingConfigs.penersa
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    implementation 'androidx.appcompat:appcompat:1.7.0'
 }

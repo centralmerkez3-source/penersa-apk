@@ -1,0 +1,21 @@
+PENERSA Doğrama — Android APK Oluşturma Rehberi (B26)
+=======================================================
+
+Bu paket güncel B26 uygulamasını (dograma_cizim_hesaplama.html) ve
+Android APK derleme projesini (imzalı penersa.keystore dahil) içerir.
+
+YÖNTEM 1: Bilgisayara Program Kurmadan Ücretsiz Bulutta APK Alma (GitHub — En Kolay)
+1. https://github.com adresinden ücretsiz hesap açın (varsa giriş yapın).
+2. Sağ üstten "+" -> "New repository" deyip örneğin "penersa-apk" adında bir depo oluşturun.
+3. Bu ZIP'ten çıkardığınız tüm dosya ve klasörleri (.github klasörü dahil) depoya yükleyin ("uploading an existing file").
+4. Üstteki "Actions" sekmesine girin -> "Build PENERSA Android APK" iş akışına tıklayın -> "Run workflow" deyin.
+5. Yaklaşık 2 dakika sonra işlem yeşil tik olunca sayfanın altındaki "Artifacts" bölümünden "PENERSA_Dograma_APK" dosyasını indirin.
+6. İçindeki app-debug.apk dosyasını telefon/tabletinize atıp dokunarak kurun.
+
+YÖNTEM 2: Bilgisayarda Android Studio ile APK Alma
+1. Android Studio'yu kurun ve açın.
+2. "Open" diyerek bu klasörü seçin.
+3. Gradle senkronizasyonu bitince üst menüden: Build -> Build Bundle(s) / APK(s) -> Build APK(s) tıklayın.
+4. Oluşan app-debug.apk dosyasını telefon/tabletinize yükleyin.
+
+Not: Önceki PEN32 APK'sı ile aynı imza anahtarı (penersa.keystore) ve yükseltilmiş versionCode (231) kullanıldığı için verilerinizi kaybetmeden doğrudan üzerine kurulabilir.

@@ -16,7 +16,11 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import android.graphics.Color;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends AppCompatActivity {
     private WebView webView;
@@ -38,6 +42,27 @@ public class MainActivity extends AppCompatActivity {
 
     public class AndroidBridge {
         @JavascriptInterface
+        public void shareJsonBackup(String filename, String jsonContent) {
+            runOnUiThread(() -> {
+                try {
+                    Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                    sendIntent.setType("application/json");
+                    sendIntent.putExtra(Intent.EXTRA_SUBJECT, filename);
+                    sendIntent.putExtra(Intent.EXTRA_TITLE, filename);
+                    sendIntent.putExtra(Intent.EXTRA_TEXT, jsonContent);
+                    startActivity(Intent.createChooser(sendIntent, "Google Drive / WhatsApp ile Yedek Paylaş"));
+                } catch (Exception e) {
+                    // Fallback plain text share
+                    Intent fallback = new Intent(Intent.ACTION_SEND);
+                    fallback.setType("text/plain");
+                    fallback.putExtra(Intent.EXTRA_SUBJECT, filename);
+                    fallback.putExtra(Intent.EXTRA_TEXT, jsonContent);
+                    startActivity(Intent.createChooser(fallback, "Yedeği Paylaş"));
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void printPage() {
             runOnUiThread(() -> {
                 PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
@@ -54,6 +79,16 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        android.view.View root = findViewById(R.id.webView);
+        if (root != null && root.getParent() instanceof android.view.View) {
+            android.view.View container = (android.view.View) root.getParent();
+            container.setBackgroundColor(Color.parseColor("#094c3a"));
+            ViewCompat.setOnApplyWindowInsetsListener(container, (v, windowInsets) -> {
+                Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return WindowInsetsCompat.CONSUMED;
+            });
+        }
 
         webView = findViewById(R.id.webView);
         WebSettings ws = webView.getSettings();
@@ -65,8 +100,8 @@ public class MainActivity extends AppCompatActivity {
         ws.setAllowUniversalAccessFromFileURLs(true);
         ws.setBuiltInZoomControls(true);
         ws.setDisplayZoomControls(false);
-        ws.setUseWideViewPort(true);
-        ws.setLoadWithOverviewMode(true);
+        ws.setUseWideViewPort(false);
+        ws.setLoadWithOverviewMode(false);
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         webView.setWebViewClient(new WebViewClient());
@@ -93,8 +128,16 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
+        if (webView != null) {
+            webView.evaluateJavascript("(function(){return window.__handleAndroidBack ? window.__handleAndroidBack() : false;})()", value -> {
+                if (!"true".equals(value)) {
+                    if (webView.canGoBack()) {
+                        webView.goBack();
+                    } else {
+                        MainActivity.super.onBackPressed();
+                    }
+                }
+            });
         } else {
             super.onBackPressed();
         }
