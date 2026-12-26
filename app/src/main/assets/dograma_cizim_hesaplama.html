@@ -2074,6 +2074,121 @@
       }
     };
 </script>
+<script id="penB40PrintBridgeJs">
+(function() {
+  var _origPrint = (typeof window.print === 'function') ? window.print.bind(window) : function(){};
+  window.__penOrigPrint = _origPrint;
+  window.print = function() {
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.printPage === 'function') {
+        window.AndroidBridge.printPage();
+        return;
+      }
+    } catch (_) {}
+    try { return _origPrint(); } catch (_) {}
+  };
+})();
+</script>
+<style id="penB40LayoutAndPrintCss">
+  /* Move Sync & Cari out of bottom-right fixed overlay so GENEL TOPLAM is never covered */
+  #penSyncFabBtn, #penCariFabBtn {
+    display: none !important;
+  }
+  .pen-sc-inline-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .pen-sc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,.28);
+    color: #fff;
+    white-space: nowrap;
+    line-height: 1.1;
+  }
+  .pen-sc-btn-sync {
+    background: linear-gradient(135deg, #0369a1, #0284c7);
+    border-color: #38bdf8;
+  }
+  .pen-sc-btn-cari {
+    background: linear-gradient(135deg, #065f46, #047857);
+    border-color: #34d399;
+  }
+  .pen-sc-btn:active { transform: scale(0.97); }
+  #leftCustNamesList [data-left-select-cust] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* Mobile Teklif table overflow & clean padding */
+  @media (max-width: 1023px) {
+    #teklifTabView table {
+      font-size: 11px !important;
+    }
+    #teklifTabView th, #teklifTabView td {
+      padding: 4px 5px !important;
+      word-break: break-word;
+    }
+    #teklifTabView .overflow-x-auto, #teklifPrintArea {
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      max-width: 100%;
+    }
+    #b16MmPopover {
+      flex-wrap: wrap;
+      max-width: calc(100vw - 16px);
+      gap: 4px !important;
+    }
+    #b16MmInput {
+      width: 82px !important;
+    }
+    #b16MmNegBtn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #93c5fd;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #penB40HeaderBar {
+      display: flex !important;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      padding: 4px 8px;
+      background: #0f172a;
+      border-bottom: 1px solid #334155;
+    }
+  }
+  @media (min-width: 1024px) {
+    #penB40HeaderBar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+  }
+  @media print {
+    #penSyncFabBtn, #penCariFabBtn, #penB40HeaderBar, .pen-sc-inline-wrap,
+    #b02QuickToggleBtn, #b16BackupBanner, #b16MmPopover,
+    #b11MullionRow, #b13OpeningRow, #b11LiveSummaryStrip, #b11TeklifPdfBtn,
+    #toast, #custContextMenu, #leftCustCtxMenu, #dimEditPopover, #mullionDropPopover {
+      display: none !important;
+      visibility: hidden !important;
+    }
+  }
+</style>
+
 </head>
 <body data-mobile-view="form" class="y09d-dash-mode bg-emerald-50/40 text-slate-800 min-h-screen">
   <div id="mainAppContainer" class="poz-print-hide max-w-7xl mx-auto p-3 sm:p-5 space-y-4">
@@ -21096,6 +21211,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         els.leftCustCtxMenu.style.top = `${ly}px`;
       };
       els.leftCustNamesList.addEventListener('touchstart', (e) => {
+        if (e.target.closest('button, input, a')) return;
         const row = e.target.closest('[data-left-select-cust]');
         if (!row || e.touches.length !== 1) return;
         const t = e.touches[0];
@@ -21104,12 +21220,12 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         touchCtxTimer = setTimeout(() => {
           openLeftCtxAt(row, t.clientX, t.clientY);
           touchCtxTimer = null;
-        }, 520);
+        }, 700);
       }, { passive: true });
       els.leftCustNamesList.addEventListener('touchmove', (e) => {
         if (!touchCtxTimer || !touchCtxStart || e.touches.length !== 1) return;
         const t = e.touches[0];
-        if (Math.hypot(t.clientX - touchCtxStart.x, t.clientY - touchCtxStart.y) > 12) {
+        if (Math.hypot(t.clientX - touchCtxStart.x, t.clientY - touchCtxStart.y) > 8) {
           clearTimeout(touchCtxTimer);
           touchCtxTimer = null;
         }
@@ -21454,6 +21570,13 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
           const n = (it.musteri || '').trim() || 'Belirtilmemiş';
           return n !== target;
         });
+        try {
+          const dMap = JSON.parse(localStorage.getItem('penersa_deleted_customers_v1') || '{}') || {};
+          dMap[target] = Date.now();
+          localStorage.setItem('penersa_deleted_customers_v1', JSON.stringify(dMap));
+          const cm = JSON.parse(localStorage.getItem('penersa_customer_meta_v1') || '{}') || {};
+          if (cm[target]) { delete cm[target]; localStorage.setItem('penersa_customer_meta_v1', JSON.stringify(cm)); }
+        } catch (_) {}
         if (activeCustomerFilter === target) setActiveCustomerFilter('');
         saveCutList();
         renderCutList();
@@ -33201,7 +33324,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindAll);
       else bindAll();
       // Re-bind when popovers are dynamically re-rendered
-      const mo = new MutationObserver(() => bindAll());
+      const mo = new MutationObserver(() => { clearTimeout(window.__penBindAllT); window.__penBindAllT = setTimeout(bindAll, 140); });
       mo.observe(document.body, { childList: true, subtree: false });
       document.addEventListener('click', () => setTimeout(bindAll, 50), true);
     })();
@@ -40021,7 +40144,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
       }
 
       syncFromMain();
-      setInterval(syncFromMain, 800);
+      setInterval(syncFromMain, 2500);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(injectBar, 100));
@@ -40235,7 +40358,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
 
       tableCard.parentElement.insertBefore(btn, tableCard);
       syncLabel();
-      setInterval(syncLabel, 1000);
+      setInterval(syncLabel, 3000);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(setup, 200));
@@ -40501,7 +40624,8 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
           mmPop.className = 'no-print hidden';
           mmPop.innerHTML =
             '<span id="b16MmLabel" style="font-weight:800;">Dikey (mm):</span>' +
-            '<input id="b16MmInput" type="number" inputmode="numeric" placeholder="600" />' +
+            '<button id="b16MmNegBtn" type="button" title="Sağdan/Alttan (-)">−</button>' +
+            '<input id="b16MmInput" type="text" inputmode="text" placeholder="600 veya -300" />' +
             '<button id="b16MmApplyBtn" type="button">Ekle</button>' +
             '<button id="b16MmCancelBtn" class="b16-cancel" type="button">✕</button>';
           document.body.appendChild(mmPop);
@@ -40510,7 +40634,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
           mmAxis = axis;
           const lbl = document.getElementById('b16MmLabel');
           const inp = document.getElementById('b16MmInput');
-          if (lbl) lbl.textContent = axis === 'dikey' ? 'Dikey (mm):' : 'Yatay (mm):';
+          if (lbl) lbl.textContent = axis === 'dikey' ? 'Dikey (- sağdan):' : 'Yatay (- alttan):';
           const refVal = Number((document.getElementById(axis === 'dikey' ? 'inEn' : 'inBoy') || {}).value || 1200);
           if (inp) inp.value = refVal > 200 ? Math.round(refVal / 2) : 600;
           const r = btn.getBoundingClientRect();
@@ -40524,11 +40648,14 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         const mmCancel = document.getElementById('b16MmCancelBtn');
         if (mmApply) {
           mmApply.addEventListener('click', () => {
-            const v = Number((document.getElementById('b16MmInput') || {}).value || 0);
+            const rawTxt = String((document.getElementById('b16MmInput') || {}).value || '').replace(',', '.').trim();
+            const rawV = Number(rawTxt || 0);
             mmPop.classList.add('hidden');
-            if (window.__b13QuickCad) {
-              if (mmAxis === 'dikey') window.__b13QuickCad.addDikeyAt(v);
-              else window.__b13QuickCad.addYatayAt(v);
+            if (window.__b13QuickCad && Number.isFinite(rawV) && rawV !== 0) {
+              const total = Number((document.getElementById(mmAxis === 'dikey' ? 'inEn' : 'inBoy') || {}).value || 0);
+              const posV = rawV < 0 && total > Math.abs(rawV) ? (total - Math.abs(rawV)) : Math.abs(rawV);
+              if (mmAxis === 'dikey') window.__b13QuickCad.addDikeyAt(posV);
+              else window.__b13QuickCad.addYatayAt(posV);
             }
           });
         }
@@ -40599,7 +40726,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(injectStudioControls, 220));
     else setTimeout(injectStudioControls, 220);
     setTimeout(injectStudioControls, 850);
-    setInterval(updateLiveSummary, 1500);
+    setInterval(updateLiveSummary, 3000);
   })();
   </script>
 
@@ -41378,7 +41505,8 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
     'penersa_stock_kgpm_overrides_v1',
     'penersa_stock_qty_overrides_v1',
     'penersa_use_opt_fire_v1',
-    'penersa_company_info_v1'
+    'penersa_company_info_v1',
+    'penersa_deleted_customers_v1'
   ];
 
   function buildGasCode(fileName, pin) {
@@ -41533,7 +41661,22 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
               byKey.set(key, it);
             }
           });
-          var merged = Array.from(byKey.values());
+          var delMap = {};
+          try {
+            var ld = JSON.parse(localStorage.getItem('penersa_deleted_customers_v1') || '{}') || {};
+            var rd = (typeof inc.penersa_deleted_customers_v1 === 'string')
+              ? (JSON.parse(inc.penersa_deleted_customers_v1 || '{}') || {})
+              : {};
+            Object.keys(Object.assign({}, ld, rd)).forEach(function(k) {
+              delMap[k] = Math.max(Number(ld[k]) || 0, Number(rd[k]) || 0);
+            });
+            localStorage.setItem('penersa_deleted_customers_v1', JSON.stringify(delMap));
+          } catch (_) {}
+          var merged = Array.from(byKey.values()).filter(function(it) {
+            var nm = String((it && it.musteri) || '').trim() || 'Belirtilmemiş';
+            if (delMap[nm] && Number(delMap[nm]) >= remTs) return false;
+            return true;
+          });
           var mx = merged.reduce(function(m, x) { return Math.max(m, Number(x && x.id) || 0); }, 0);
           localStorage.setItem('penersa_dograma_cutlist_v1', JSON.stringify({
             cutList: merged,
@@ -42586,6 +42729,144 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
       closeSheet();
     }
   });
+})();
+</script>
+
+
+<!-- === B40 / PEN114: SYNC/CARI HEADER, POZ DBLCLICK, DUAL-SIDE DIM, STARTUP GUARD === -->
+<script id="penB40EnhanceJs">
+(function() {
+  function openSyncModalSafe() {
+    var btn = document.getElementById('penSyncFabBtn');
+    if (btn) { btn.click(); return; }
+    var m = document.getElementById('penSyncModal');
+    if (m) m.classList.add('open');
+  }
+  function openCariModalSafe() {
+    var btn = document.getElementById('penCariFabBtn');
+    if (btn) { btn.click(); return; }
+    var m = document.getElementById('penCariModal');
+    if (m) m.classList.add('open');
+  }
+  function makeInlineWrap(idSuffix) {
+    var w = document.createElement('div');
+    w.className = 'pen-sc-inline-wrap no-print';
+    w.id = 'penScInline_' + idSuffix;
+    var bSync = document.createElement('button');
+    bSync.type = 'button';
+    bSync.className = 'pen-sc-btn pen-sc-btn-sync';
+    bSync.textContent = '☁️ Sync';
+    bSync.addEventListener('click', openSyncModalSafe);
+    var bCari = document.createElement('button');
+    bCari.type = 'button';
+    bCari.className = 'pen-sc-btn pen-sc-btn-cari';
+    bCari.textContent = '📒 Cari';
+    bCari.addEventListener('click', openCariModalSafe);
+    w.appendChild(bSync);
+    w.appendChild(bCari);
+    return w;
+  }
+  function mountSyncCariButtons() {
+    // 1. Launcher top bar (Home screen)
+    var wlTop = document.querySelector('#winLauncherOverlay .wl-topbar');
+    if (wlTop && !document.getElementById('penScInline_launcher')) {
+      wlTop.appendChild(makeInlineWrap('launcher'));
+    }
+    // 2. Main app top bar (non-overlapping strip)
+    if (!document.getElementById('penB40HeaderBar')) {
+      var headerBar = document.createElement('div');
+      headerBar.id = 'penB40HeaderBar';
+      headerBar.className = 'no-print';
+      headerBar.appendChild(makeInlineWrap('main'));
+      var hdr = document.querySelector('header');
+      if (hdr) hdr.appendChild(headerBar);
+      else document.body.insertBefore(headerBar, document.body.firstChild);
+    }
+  }
+  function bindPozStripDblClick() {
+    var strip = document.getElementById('editorPozStrip');
+    if (!strip || strip.__penDblBound) return;
+    strip.__penDblBound = true;
+    strip.addEventListener('dblclick', function(e) {
+      if (e.target.closest('button, [data-poz-strip-idx], [data-poz-id], .poz-card, .poz-strip-item')) return;
+      var newBtn = document.getElementById('newPozBtn') || document.getElementById('mobileNewPozBtn') || document.getElementById('studioSaveAndNewPozBtn');
+      if (newBtn) newBtn.click();
+    });
+  }
+  function bindMmNegBtn() {
+    var neg = document.getElementById('b16MmNegBtn');
+    if (!neg || neg.__penBound) return;
+    neg.__penBound = true;
+    neg.addEventListener('click', function() {
+      var inp = document.getElementById('b16MmInput');
+      if (!inp) return;
+      var s = String(inp.value || '').trim();
+      if (s.startsWith('-')) inp.value = s.slice(1);
+      else inp.value = '-' + (s || '300');
+      inp.focus();
+    });
+  }
+  function enhanceDimEditPopover() {
+    var pop = document.getElementById('dimEditPopover');
+    if (!pop || pop.__penDualObs) return;
+    pop.__penDualObs = true;
+    var obs = new MutationObserver(function() {
+      if (pop.classList.contains('hidden')) return;
+      var inp = pop.querySelector('#dimEditInput');
+      var hdrSpan = pop.querySelector('span');
+      if (!inp || !hdrSpan || pop.querySelector('#dimEditRightInput')) return;
+      var title = hdrSpan.textContent || '';
+      var isDikey = title.indexOf('Dikey Kayıt') !== -1;
+      var isYatay = title.indexOf('Yatay Kayıt') !== -1;
+      if (!isDikey && !isYatay) return;
+      var totalEl = document.getElementById(isDikey ? 'inEn' : 'inBoy');
+      var total = Number(totalEl ? totalEl.value : 0) || 0;
+      if (total <= 0) return;
+      var cur = Math.abs(Number(inp.value) || 0);
+      var rem = Math.max(0, Math.round(total - cur));
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px dashed #e2e8f0;';
+      var lbl = document.createElement('span');
+      lbl.style.cssText = 'font-size:11px;font-weight:700;color:#475569;white-space:nowrap;';
+      lbl.textContent = isDikey ? 'Sağdan (mm):' : 'Alttan (mm):';
+      var rInp = document.createElement('input');
+      rInp.id = 'dimEditRightInput';
+      rInp.type = 'number';
+      rInp.value = String(rem);
+      rInp.className = 'w-full rounded-lg border-2 border-sky-300 px-2 py-1 text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-sky-500';
+      row.appendChild(lbl);
+      row.appendChild(rInp);
+      pop.appendChild(row);
+      inp.addEventListener('input', function() {
+        var v = Math.abs(Number(inp.value) || 0);
+        rInp.value = String(Math.max(0, Math.round(total - v)));
+      });
+      rInp.addEventListener('input', function() {
+        var rv = Math.abs(Number(rInp.value) || 0);
+        if (rv >= 0 && rv < total) inp.value = String(Math.round(total - rv));
+      });
+    });
+    obs.observe(pop, { attributes: true, attributeFilter: ['class'], childList: true });
+  }
+  function initAll() {
+    try { mountSyncCariButtons(); } catch (_) {}
+    try { bindPozStripDblClick(); } catch (_) {}
+    try { bindMmNegBtn(); } catch (_) {}
+    try { enhanceDimEditPopover(); } catch (_) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll);
+  else initAll();
+  setTimeout(initAll, 800);
+  // Safe startup guard: ensure launcher overlay isn't stuck hidden/blank
+  setTimeout(function() {
+    try {
+      var wl = document.getElementById('winLauncherOverlay');
+      if (wl && wl.style.display === 'none' && !document.querySelector('#mainApp, main')) {
+        wl.style.display = 'flex';
+      }
+      initAll();
+    } catch (_) {}
+  }, 2200);
 })();
 </script>
 
