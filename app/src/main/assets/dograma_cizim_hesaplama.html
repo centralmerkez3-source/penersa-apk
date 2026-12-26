@@ -2189,6 +2189,64 @@
   }
 </style>
 
+
+<style id="penB41TabletFixCss">
+  /* B41: Fix empty left column on Tab S10 FE portrait (768px-1023px) */
+  @media (max-width: 1023px) {
+    #editorMainGrid {
+      grid-template-columns: 1fr !important;
+    }
+    #cadCanvasWrap, #cadCanvasWrap > svg, #cadCanvasWrap canvas {
+      max-width: 100% !important;
+      width: 100% !important;
+    }
+  }
+  /* B41: Clean proportions & readable header buttons on tablet landscape (1024px-1366px) */
+  @media (min-width: 1024px) and (max-width: 1366px) {
+    #editorMainGrid {
+      grid-template-columns: 320px minmax(0, 1fr) !important;
+      gap: 10px !important;
+    }
+    #cadFormPanel {
+      min-width: 300px !important;
+    }
+    #cadFormPanel > div > .flex.items-center.justify-between {
+      flex-wrap: wrap !important;
+      gap: 6px !important;
+    }
+    #cadFormPanel > div > .flex.items-center.justify-between > div {
+      flex-wrap: wrap !important;
+      gap: 4px !important;
+    }
+    #cadFormPanel h2 {
+      white-space: nowrap !important;
+      font-size: 13px !important;
+    }
+    /* Keep quick-entry mullion & opening bar available on tablet landscape too */
+    #b11MullionRow, #b13OpeningRow, #b11LiveSummaryStrip {
+      display: flex !important;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    #b11MullionRow button, #b13OpeningRow button {
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+  }
+  /* Prevent floating quick '+' button from colliding with top bar actions */
+  #b02QuickToggleBtn {
+    top: auto !important;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 12px !important;
+  }
+  @media print {
+    #b02QuickToggleBtn { display: none !important; }
+  }
+</style>
+
 </head>
 <body data-mobile-view="form" class="y09d-dash-mode bg-emerald-50/40 text-slate-800 min-h-screen">
   <div id="mainAppContainer" class="poz-print-hide max-w-7xl mx-auto p-3 sm:p-5 space-y-4">
