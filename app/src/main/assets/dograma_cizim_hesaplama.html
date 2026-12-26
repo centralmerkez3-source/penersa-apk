@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, viewport-fit=cover" />
-  <title>PENERSA B42 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
+  <title>PENERSA B43 — Doğrama Çizim ve Kesim Ölçüsü Hesaplama</title>
   <link rel="stylesheet" href="tailwind_compiled.css" />
   <style>
         body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -2280,6 +2280,42 @@
   }
   @media print {
     #penB42DimBar { display: none !important; }
+  }
+</style>
+
+
+<style id="penB43PortraitAndDropCss">
+  @media (max-width: 1023px) {
+    html body #editorMainGrid,
+    html body[data-mobile-view] #editorMainGrid {
+      display: block !important;
+      grid-template-columns: 1fr !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    html body[data-mobile-view] #cadFormPanel,
+    html body[data-mobile-view] #cadRightPanel {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      flex: none !important;
+      margin: 0 !important;
+    }
+    html body[data-mobile-view="form"] #cadFormPanel { display: block !important; }
+    html body[data-mobile-view="form"] #cadRightPanel { display: none !important; }
+    html body[data-mobile-view="customers"] #cadRightPanel { display: none !important; }
+    html body[data-mobile-view="drawing"] #cadFormPanel { display: none !important; }
+    html body[data-mobile-view="drawing"] #cadRightPanel { display: block !important; }
+    #editorMainGrid > .editor-resizer,
+    #editorSplitResizer,
+    .pen-split-resizer {
+      display: none !important;
+    }
+    #cadCanvasWrap, #cadCanvasWrap > svg, #cadCanvasWrap canvas {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
   }
 </style>
 
@@ -23551,7 +23587,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
 
       const inp = els.dimEditPopover.querySelector('#mullEditInput');
       const applyFn = () => {
-        const val = Number(inp.value);
+        const val = Number(String(inp.value || '').replace(',', '.').trim());
         if (!Number.isFinite(val) || val === 0) {
           showToast('Uyarı: Geçerli bir kayıt ölçüsü (mm) girin.');
           return;
@@ -23667,7 +23703,7 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
 
       const inp = els.dimEditPopover.querySelector('#dimEditInput');
       const applyDim = () => {
-        const val = Number(inp.value);
+        const val = Number(String(inp.value || '').replace(',', '.').trim());
         if (!Number.isFinite(val) || val <= 0) {
           showToast('Uyarı: Geçerli bir ölçü (mm) girin.');
           return;
@@ -25077,7 +25113,10 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
         ` : ''}
         <div>
           <label class="block text-[11px] font-semibold text-slate-700 mb-1">Ölçü (mm)</label>
-          <input id="dropMmInput" type="number" step="10" value="${defaultMm}" class="w-full rounded-lg border-2 border-blue-400 px-2.5 py-1.5 text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="dropMmNegBtn" class="px-3 py-1.5 rounded-lg bg-amber-100 border-2 border-amber-400 text-amber-950 font-black text-base leading-none shrink-0" title="Sağdan / Alttan (-)">−</button>
+            <input id="dropMmInput" type="text" inputmode="text" value="${defaultMm}" placeholder="Örn: 600 veya -400" class="w-full rounded-lg border-2 border-blue-400 px-2.5 py-1.5 text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
           <div class="text-[10px] text-slate-500 mt-1">${hint}</div>
         </div>
         <div class="flex items-center gap-1.5 pt-1">
@@ -43016,6 +43055,25 @@ function computeDoorWindowHardwareList(calc, st, costs, adet = 1) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
   setTimeout(mount, 700);
+})();
+</script>
+
+
+<!-- === B43: DİKEY/YATAY KAYIT ÖLÇÜSÜ "-" (SAĞDAN/ALTTAN) TUŞU === -->
+<script id="penB43DropNegJs">
+(function() {
+  document.addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('#dropMmNegBtn') : null;
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var inp = document.getElementById('dropMmInput');
+    if (!inp) return;
+    var s = String(inp.value || '').trim();
+    if (s.charAt(0) === '-') inp.value = s.slice(1);
+    else inp.value = '-' + (s || '400');
+    try { inp.focus(); } catch (_) {}
+  }, true);
 })();
 </script>
 
