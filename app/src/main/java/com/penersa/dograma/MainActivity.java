@@ -125,7 +125,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        webView.loadUrl("file:///android_asset/dograma_cizim_hesaplama.html?v=B71");
+        webView.loadUrl("file:///android_asset/dograma_cizim_hesaplama.html?v=B73");
     }
 
     @Override
