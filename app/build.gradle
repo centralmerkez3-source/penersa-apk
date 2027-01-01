@@ -10,8 +10,8 @@ android {
         applicationId "com.penersa.dograma"
         minSdk 24
         targetSdk 34
-        versionCode 308
-        versionName "B68"
+        versionCode 310
+        versionName "B70"
     }
 
     signingConfigs {
