@@ -3,6 +3,7 @@ package com.penersa.dograma;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.print.PrintAttributes;
@@ -16,7 +17,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import android.graphics.Color;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -25,6 +25,7 @@ import androidx.core.view.WindowInsetsCompat;
 public class MainActivity extends AppCompatActivity {
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
+    private String pendingWidgetAction = null;
 
     private final ActivityResultLauncher<Intent> fileChooserLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -52,7 +53,6 @@ public class MainActivity extends AppCompatActivity {
                     sendIntent.putExtra(Intent.EXTRA_TEXT, jsonContent);
                     startActivity(Intent.createChooser(sendIntent, "Google Drive / WhatsApp ile Yedek Paylaş"));
                 } catch (Exception e) {
-                    // Fallback plain text share
                     Intent fallback = new Intent(Intent.ACTION_SEND);
                     fallback.setType("text/plain");
                     fallback.putExtra(Intent.EXTRA_SUBJECT, filename);
@@ -72,6 +72,28 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         }
+
+        @JavascriptInterface
+        public void updateWidgetSummary(int orderCount, int pozCount, String totalText, String lastCustomer, String updatedTime) {
+            runOnUiThread(() -> {
+                try {
+                    PenersaWidgetProvider.saveSummary(MainActivity.this, orderCount, pozCount, totalText, lastCustomer, updatedTime);
+                } catch (Exception ignored) {
+                }
+            });
+        }
+    }
+
+    private void dispatchWidgetActionIfReady() {
+        if (webView == null || pendingWidgetAction == null || pendingWidgetAction.isEmpty()) return;
+        final String action = pendingWidgetAction.replaceAll("[^a-zA-Z0-9_]", "");
+        pendingWidgetAction = null;
+        if (action.isEmpty()) return;
+        webView.postDelayed(() -> {
+            if (webView != null) {
+                webView.evaluateJavascript("if(window.__handlePenersaWidgetAction){window.__handlePenersaWidgetAction('" + action + "');}", null);
+            }
+        }, 350);
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
@@ -90,6 +112,10 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
+        if (getIntent() != null) {
+            pendingWidgetAction = getIntent().getStringExtra(PenersaWidgetProvider.EXTRA_WIDGET_ACTION);
+        }
+
         webView = findViewById(R.id.webView);
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
@@ -106,7 +132,13 @@ public class MainActivity extends AppCompatActivity {
         ws.setLoadWithOverviewMode(false);
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                dispatchWidgetActionIfReady();
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
@@ -125,7 +157,20 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        webView.loadUrl("file:///android_asset/dograma_cizim_hesaplama.html?v=B75");
+        webView.loadUrl("file:///android_asset/dograma_cizim_hesaplama.html?v=B90");
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null) {
+            String act = intent.getStringExtra(PenersaWidgetProvider.EXTRA_WIDGET_ACTION);
+            if (act != null && !act.isEmpty()) {
+                pendingWidgetAction = act;
+                dispatchWidgetActionIfReady();
+            }
+        }
     }
 
     @Override
